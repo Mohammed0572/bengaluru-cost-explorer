@@ -22,7 +22,7 @@ export const RecentContributions = ({ items }: RecentContributionsProps) => {
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardTitle className="flex items-center gap-2 text-lg">
           <List className="w-5 h-5 text-primary" /> Recent Contributions
         </CardTitle>
       </CardHeader>
@@ -33,15 +33,15 @@ export const RecentContributions = ({ items }: RecentContributionsProps) => {
             <p className="text-sm">Try adjusting your search or filters.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {items.slice(0, 10).map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg border bg-card hover:bg-muted/30 transition-colors group"
+                className="flex flex-col gap-3 border-b border-border/70 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex flex-col gap-1 mb-2 sm:mb-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-semibold text-base group-hover:text-primary transition-colors">
+                    <h4 className="font-medium text-base">
                       {item.item || item.category}
                     </h4>
                     <Badge variant="secondary" className="text-xs font-normal">
@@ -49,13 +49,13 @@ export const RecentContributions = ({ items }: RecentContributionsProps) => {
                     </Badge>
                   </div>
                   <span className="text-sm text-muted-foreground flex items-center gap-1">
-                    Location: {item.area || item.neighborhood || "Bengaluru"}
+                    {item.area || item.neighborhood || "Bengaluru"}
                   </span>
                 </div>
 
                 <div className="flex items-baseline gap-1 text-right">
                   <span className="text-lg font-bold text-foreground">
-                    Rs.{item.avg_price ?? item.amount ?? 0}
+                    ₹{Number(item.avg_price ?? item.amount ?? 0).toLocaleString("en-IN")}
                   </span>
                   <span className="text-sm text-muted-foreground">/ {item.unit || "month"}</span>
                 </div>

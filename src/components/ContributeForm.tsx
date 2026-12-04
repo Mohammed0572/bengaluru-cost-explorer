@@ -83,7 +83,7 @@ export const ContributeForm = ({
       if (error) throw error;
 
       toast({
-        title: "Success!",
+        title: "Success",
         description: "Thank you for contributing data.",
       });
       setFormData({

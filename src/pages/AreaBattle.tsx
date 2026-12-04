@@ -1,193 +1,135 @@
-import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Loader2, Swords, Trophy } from "lucide-react";
 import { fetchCostData, CostItem } from "@/lib/mock-data";
-import { Loader2, Swords, Trophy, ChevronRight } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
-const CATEGORIES = [
-  "Housing", "Food", "Transportation", "Utilities",
-  "Entertainment", "Healthcare", "Education", "Fitness & Lifestyle"
-];
+const CATEGORIES = ["Housing", "Food", "Transportation", "Utilities", "Entertainment", "Healthcare", "Education", "Fitness & Lifestyle"];
+const formatInr = (value: number) => (value > 0 ? `₹${Math.round(value).toLocaleString("en-IN")}` : "No data");
 
 export default function AreaBattle() {
   const [data, setData] = useState<CostItem[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  const [area1, setArea1] = useState<string>("");
-  const [area2, setArea2] = useState<string>("");
-  const [battleActive, setBattleActive] = useState(false);
+  const [area1, setArea1] = useState("");
+  const [area2, setArea2] = useState("");
+  const [comparisonActive, setComparisonActive] = useState(false);
 
   useEffect(() => {
-    fetchCostData().then(fetched => {
+    fetchCostData().then((fetched) => {
       setData(fetched);
-      const uniqueAreas = [...new Set(fetched.map(item => item.area))].filter(a => a !== "All Areas");
-      if (uniqueAreas.length >= 2) {
-        setArea1(uniqueAreas[0]);
-        setArea2(uniqueAreas[1]);
+      const areas = [...new Set(fetched.map((item) => item.area))].filter((area) => area !== "All Areas");
+      if (areas.length >= 2) {
+        setArea1(areas[0]);
+        setArea2(areas[1]);
+        setComparisonActive(true);
       }
       setLoading(false);
     });
   }, []);
 
-  const uniqueAreas = useMemo(() => {
-    return [...new Set(data.map(item => item.area))].filter(a => a !== "All Areas");
-  }, [data]);
+  const areas = useMemo(() => [...new Set(data.map((item) => item.area))].filter((area) => area !== "All Areas"), [data]);
 
-  const battleStats = useMemo(() => {
-    if (!battleActive || !area1 || !area2) return null;
-    
+  const comparison = useMemo(() => {
+    if (!comparisonActive || !area1 || !area2) return null;
+
     let area1Wins = 0;
     let area2Wins = 0;
-    const categoryResults = CATEGORIES.map(category => {
-      const a1Items = data.filter(d => (d.area === area1 || d.area === "All Areas") && d.category === category);
-      const a2Items = data.filter(d => (d.area === area2 || d.area === "All Areas") && d.category === category);
-      
-      const a1Avg = a1Items.length > 0 ? a1Items.reduce((acc, curr) => acc + curr.avg_price, 0) / a1Items.length : 0;
-      const a2Avg = a2Items.length > 0 ? a2Items.reduce((acc, curr) => acc + curr.avg_price, 0) / a2Items.length : 0;
-
-      let winner = 0; // 0 = tie/none, 1 = area1, 2 = area2
-      if (a1Avg > 0 && a2Avg > 0) {
-        if (a1Avg < a2Avg) { winner = 1; area1Wins++; }
-        else if (a2Avg < a1Avg) { winner = 2; area2Wins++; }
-      }
-
-      return { category, a1Avg, a2Avg, winner };
+    const results = CATEGORIES.map((category) => {
+      const average = (area: string) => {
+        const items = data.filter((item) => (item.area === area || item.area === "All Areas") && item.category === category);
+        return items.length ? items.reduce((sum, item) => sum + item.avg_price, 0) / items.length : 0;
+      };
+      const area1Average = average(area1);
+      const area2Average = average(area2);
+      const winner = area1Average > 0 && area2Average > 0 ? (area1Average < area2Average ? 1 : area2Average < area1Average ? 2 : 0) : 0;
+      if (winner === 1) area1Wins += 1;
+      if (winner === 2) area2Wins += 1;
+      return { category, area1Average, area2Average, winner };
     });
 
-    let overallWinner = 0;
-    if (area1Wins > area2Wins) overallWinner = 1;
-    else if (area2Wins > area1Wins) overallWinner = 2;
-
-    return { categoryResults, area1Wins, area2Wins, overallWinner };
-  }, [battleActive, area1, area2, data]);
+    return { results, area1Wins, area2Wins, overallWinner: area1Wins === area2Wins ? 0 : area1Wins > area2Wins ? 1 : 2 };
+  }, [area1, area2, comparisonActive, data]);
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center flex-col gap-4">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground">Loading arena data...</p>
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Loading neighborhood data</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-12">
-      
-      <div className="text-center space-y-2">
-        <h1 className="text-4xl font-bold flex items-center justify-center gap-3">
-          <Swords className="w-10 h-10 text-primary" /> Area Battle
-        </h1>
-        <p className="text-muted-foreground">Pit two neighborhoods against each other to see which is more affordable.</p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-8 pb-12">
+      <header>
+        <p className="text-sm font-medium text-primary">Neighborhood comparison</p>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">Compare neighborhood costs</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">See which area has the lower average price across the categories in the dataset.</p>
+      </header>
 
-      {/* Selectors */}
-      <div className="bg-card border rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center gap-6 justify-between">
-        <div className="flex-1 w-full space-y-2">
-          <label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Corner 1 (Blue)</label>
-          <Select value={area1} onValueChange={(val) => { setArea1(val); setBattleActive(false); }}>
-            <SelectTrigger className="w-full h-12 text-lg font-bold border-blue-500/30 focus:ring-blue-500">
-              <SelectValue placeholder="Select Area 1" />
-            </SelectTrigger>
-            <SelectContent>
-              {uniqueAreas.map(area => (
-                <SelectItem key={area} value={area} disabled={area === area2}>{area}</SelectItem>
-              ))}
-            </SelectContent>
+      <section className="grid items-end gap-4 rounded-xl border bg-card p-5 md:grid-cols-[1fr_auto_1fr]">
+        <div className="space-y-2">
+          <label className="text-sm text-muted-foreground">First neighborhood</label>
+          <Select value={area1} onValueChange={(value) => { setArea1(value); setComparisonActive(false); }}>
+            <SelectTrigger className="h-11 text-base"><SelectValue placeholder="Choose an area" /></SelectTrigger>
+            <SelectContent>{areas.map((area) => <SelectItem key={area} value={area} disabled={area === area2}>{area}</SelectItem>)}</SelectContent>
           </Select>
         </div>
 
-        <Button 
-          onClick={() => setBattleActive(true)}
-          disabled={!area1 || !area2 || battleActive}
-          className="h-16 px-8 rounded-full text-lg font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-transform"
-        >
-          <Swords className="w-6 h-6 mr-2" /> BATTLE!
+        <Button onClick={() => setComparisonActive(true)} disabled={!area1 || !area2} className="h-11 rounded-md px-5">
+          <Swords className="h-4 w-4" /> Compare
         </Button>
 
-        <div className="flex-1 w-full space-y-2">
-          <label className="text-sm font-semibold text-muted-foreground uppercase tracking-wider text-right block">Corner 2 (Red)</label>
-          <Select value={area2} onValueChange={(val) => { setArea2(val); setBattleActive(false); }}>
-            <SelectTrigger className="w-full h-12 text-lg font-bold border-red-500/30 focus:ring-red-500 text-right">
-              <SelectValue placeholder="Select Area 2" />
-            </SelectTrigger>
-            <SelectContent>
-              {uniqueAreas.map(area => (
-                <SelectItem key={area} value={area} disabled={area === area1}>{area}</SelectItem>
-              ))}
-            </SelectContent>
+        <div className="space-y-2">
+          <label className="text-sm text-muted-foreground">Second neighborhood</label>
+          <Select value={area2} onValueChange={(value) => { setArea2(value); setComparisonActive(false); }}>
+            <SelectTrigger className="h-11 text-base"><SelectValue placeholder="Choose an area" /></SelectTrigger>
+            <SelectContent>{areas.map((area) => <SelectItem key={area} value={area} disabled={area === area1}>{area}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-      </div>
+      </section>
 
-      {/* Battle Arena */}
-      <AnimatePresence>
-        {battleActive && battleStats && (
-          <motion.div 
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-8"
-          >
-            {/* Scoreboard */}
-            <div className="flex justify-center items-center gap-8 text-3xl font-black bg-background border py-4 rounded-xl shadow-sm">
-              <div className="text-blue-500 text-right min-w-[150px]">{area1} <br/> <span className="text-5xl">{battleStats.area1Wins}</span></div>
-              <div className="text-muted-foreground text-xl px-4">VS</div>
-              <div className="text-red-500 text-left min-w-[150px]">{area2} <br/> <span className="text-5xl">{battleStats.area2Wins}</span></div>
+      {comparison && (
+        <div className="space-y-6">
+          <section className="grid gap-4 rounded-xl border bg-card p-6 md:grid-cols-[1fr_auto_1fr] md:items-center">
+            <div className={`text-center md:text-right ${comparison.overallWinner === 1 ? "text-primary" : "text-foreground"}`}>
+              <p className="text-lg font-medium">{area1}</p>
+              <p className="mt-1 text-4xl font-medium tabular-nums">{comparison.area1Wins}</p>
+              <p className="text-sm text-muted-foreground">lower-cost categories</p>
             </div>
-
-            {/* Category Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {battleStats.categoryResults.map((result, i) => (
-                <motion.div 
-                  key={result.category}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="bg-card border rounded-xl p-5 shadow-sm relative overflow-hidden"
-                >
-                  <h3 className="text-center font-bold text-muted-foreground uppercase tracking-wider text-sm mb-4">{result.category}</h3>
-                  <div className="flex justify-between items-center relative z-10">
-                    <div className={`text-center flex-1 ${result.winner === 1 ? 'text-green-500 font-bold scale-110' : 'text-foreground'}`}>
-                      <div className="text-2xl">₹{result.a1Avg > 0 ? Math.round(result.a1Avg).toLocaleString() : 'N/A'}</div>
-                      {result.winner === 1 && <span className="text-xs bg-green-500/10 px-2 py-1 rounded-full uppercase mt-1 inline-block">Winner ✅</span>}
-                    </div>
-                    <div className="text-muted-foreground px-4"><ChevronRight className="w-5 h-5 opacity-30" /></div>
-                    <div className={`text-center flex-1 ${result.winner === 2 ? 'text-green-500 font-bold scale-110' : 'text-foreground'}`}>
-                      <div className="text-2xl">₹{result.a2Avg > 0 ? Math.round(result.a2Avg).toLocaleString() : 'N/A'}</div>
-                      {result.winner === 2 && <span className="text-xs bg-green-500/10 px-2 py-1 rounded-full uppercase mt-1 inline-block">Winner ✅</span>}
-                    </div>
-                  </div>
-                  {/* Background winning gradient */}
-                  {result.winner === 1 && <div className="absolute left-0 top-0 w-1/2 h-full bg-blue-500/5 -z-10" />}
-                  {result.winner === 2 && <div className="absolute right-0 top-0 w-1/2 h-full bg-red-500/5 -z-10" />}
-                </motion.div>
-              ))}
+            <div className="text-center text-sm text-muted-foreground">versus</div>
+            <div className={`text-center md:text-left ${comparison.overallWinner === 2 ? "text-primary" : "text-foreground"}`}>
+              <p className="text-lg font-medium">{area2}</p>
+              <p className="mt-1 text-4xl font-medium tabular-nums">{comparison.area2Wins}</p>
+              <p className="text-sm text-muted-foreground">lower-cost categories</p>
             </div>
+          </section>
 
-            {/* Winner Banner */}
-            <motion.div 
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 1, type: "spring" }}
-              className={`p-8 rounded-2xl border-2 text-center shadow-2xl relative overflow-hidden ${
-                battleStats.overallWinner === 1 ? 'bg-blue-500/10 border-blue-500/50' : 
-                battleStats.overallWinner === 2 ? 'bg-red-500/10 border-red-500/50' : 'bg-muted border-border'
-              }`}
-            >
-              <Trophy className={`w-16 h-16 mx-auto mb-4 ${
-                battleStats.overallWinner === 1 ? 'text-blue-500' : 
-                battleStats.overallWinner === 2 ? 'text-red-500' : 'text-muted-foreground'
-              }`} />
-              <h2 className="text-3xl font-black mb-2">
-                {battleStats.overallWinner === 1 ? `${area1} Wins!` : 
-                 battleStats.overallWinner === 2 ? `${area2} Wins!` : "It's a Tie!"}
-              </h2>
-              <p className="text-muted-foreground">Overall, {battleStats.overallWinner === 1 ? area1 : battleStats.overallWinner === 2 ? area2 : "neither"} is more affordable across the board.</p>
-            </motion.div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {comparison.results.map((result) => (
+              <article key={result.category} className="rounded-lg border bg-card p-5">
+                <h2 className="text-sm font-medium text-muted-foreground">{result.category}</h2>
+                <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                  <p className={`text-xl tabular-nums ${result.winner === 1 ? "font-medium text-primary" : ""}`}>{formatInr(result.area1Average)}</p>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <p className={`text-right text-xl tabular-nums ${result.winner === 2 ? "font-medium text-primary" : ""}`}>{formatInr(result.area2Average)}</p>
+                </div>
+                <div className="mt-2 grid grid-cols-2 text-xs text-muted-foreground">
+                  <span>{area1}</span><span className="text-right">{area2}</span>
+                </div>
+              </article>
+            ))}
+          </div>
 
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <section className="rounded-xl border border-primary/25 bg-primary/10 p-6 text-center">
+            <Trophy className="mx-auto h-7 w-7 text-primary" />
+            <h2 className="mt-3 text-xl font-medium">
+              {comparison.overallWinner === 0 ? "The comparison is tied" : `${comparison.overallWinner === 1 ? area1 : area2} is lower across more categories`}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">Based on the average contributed prices currently available.</p>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

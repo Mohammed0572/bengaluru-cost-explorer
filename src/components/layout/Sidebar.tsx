@@ -20,7 +20,7 @@ export const Sidebar = ({ className }: { className?: string }) => {
     <aside className={cn("w-64 border-r bg-card flex flex-col justify-between h-screen sticky top-0", className)}>
       <div>
         <div className="h-16 flex items-center px-6 border-b">
-          <h1 className="font-bold text-xl tracking-tight text-primary">
+          <h1 className="font-semibold text-lg tracking-tight text-foreground">
             Cost Explorer
           </h1>
         </div>
@@ -35,8 +35,8 @@ export const Sidebar = ({ className }: { className?: string }) => {
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "border border-primary/25 bg-primary/10 text-primary"
+                    : "border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}>
                 <Icon className="w-4 h-4" />
                 {item.name}

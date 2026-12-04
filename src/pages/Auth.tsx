@@ -114,7 +114,7 @@ const Auth = () => {
       }
     } else {
       toast({
-        title: "Success!",
+        title: "Success",
         description: "Account created successfully. You can now sign in.",
       });
       setEmail("");

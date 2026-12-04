@@ -5,44 +5,61 @@ import { Button } from "@/components/ui/button";
 import { fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
 
 type Restaurant = RestaurantListing;
+const PAGE_SIZE = 6;
 
 export default function Restaurants() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [committedSearch, setCommittedSearch] = useState("");
   const [page, setPage] = useState(1);
-
-  const loadRestaurants = async (area = "", pageNum = 1) => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchRestaurants(area, 9, pageNum);
-      setRestaurants(data);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load restaurants");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [hasNextPage, setHasNextPage] = useState(false);
 
   useEffect(() => {
-    loadRestaurants(committedSearch, page);
+    let active = true;
+
+    const loadRestaurants = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        // Keep the request size equal to the displayed page size so no rows
+        // are discarded between pages. Probe the next page separately.
+        const data = await fetchRestaurants(committedSearch, PAGE_SIZE, page);
+        const nextPage = data.length === PAGE_SIZE
+          ? await fetchRestaurants(committedSearch, PAGE_SIZE, page + 1)
+          : [];
+
+        if (active) {
+          setRestaurants(data);
+          setHasNextPage(nextPage.length > 0);
+        }
+      } catch (err) {
+        if (active) {
+          console.error(err);
+          setError("Failed to load restaurants");
+          setHasNextPage(false);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadRestaurants();
+    return () => { active = false; };
   }, [committedSearch, page]);
 
   const handleSearch = () => {
-    setCommittedSearch(search);
+    setCommittedSearch(search.trim());
     setPage(1);
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="mx-auto max-w-7xl space-y-8 pb-12">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Utensils className="w-8 h-8 text-primary" /> Top Restaurants
+          <h1 className="flex items-center gap-2 text-3xl font-medium">
+            <Utensils className="h-7 w-7 text-primary" /> Bengaluru restaurants
           </h1>
           <p className="text-muted-foreground mt-1">
             Popular Bengaluru spots with searchable neighborhood data
@@ -56,7 +73,7 @@ export default function Restaurants() {
             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             className="w-full md:w-[300px]"
           />
-          <Button onClick={handleSearch}>Search</Button>
+          <Button onClick={handleSearch} className="rounded-md">Search</Button>
         </div>
       </div>
 
@@ -69,12 +86,12 @@ export default function Restaurants() {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {restaurants.map((rest, i) => (
-            <div key={i} className="bg-card border rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div key={i} className="rounded-lg border bg-card p-5">
               <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg line-clamp-1">{rest.name}</h3>
-                <div className="flex items-center gap-1 bg-green-500/10 text-green-500 px-2 py-1 rounded-md text-sm font-bold">
+                <h3 className="line-clamp-1 text-lg font-medium">{rest.name}</h3>
+                <div className="flex items-center gap-1 rounded border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-300">
                   <span>{rest.rating ?? "N/A"}</span>
                   <Star className="w-3.5 h-3.5 fill-current" />
                 </div>
@@ -83,11 +100,11 @@ export default function Restaurants() {
               
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="w-4 h-4 text-primary/70" />
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
                   <span className="line-clamp-1">{rest.location}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <IndianRupee className="w-4 h-4 text-primary/70" />
+                  <IndianRupee className="h-4 w-4 text-muted-foreground" />
                   <span>₹{rest.cost_for_two || '?'} for two</span>
                 </div>
               </div>
@@ -101,23 +118,31 @@ export default function Restaurants() {
         </div>
       )}
       
-      {!loading && restaurants.length > 0 && (
-        <div className="flex justify-center items-center gap-4 mt-8">
-          <Button 
-            variant="outline" 
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <span className="text-sm font-medium">Page {page}</span>
-          <Button 
-            variant="outline" 
-            onClick={() => setPage(p => p + 1)}
-            disabled={restaurants.length < 9}
-          >
-            Next
-          </Button>
+      {!loading && !error && (restaurants.length > 0 || page > 1) && (
+        <div className="space-y-3">
+          <p role="status" className="text-center text-sm text-muted-foreground">
+            {restaurants.length > 0
+              ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + restaurants.length} restaurants`
+              : "No restaurants on this page"}
+            {!hasNextPage && " · End of results"}
+          </p>
+          <nav aria-label="Restaurant pagination" className="flex justify-center items-center gap-4">
+            <Button
+              variant="outline"
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              Previous
+            </Button>
+            <span aria-current="page" className="text-sm font-medium">Page {page}</span>
+            <Button
+              variant="outline"
+              onClick={() => setPage(p => p + 1)}
+              disabled={!hasNextPage}
+            >
+              Next
+            </Button>
+          </nav>
         </div>
       )}
     </div>

@@ -63,7 +63,7 @@ export const ContributeForm = ({ onDataAdded }: { onDataAdded: () => void }) => 
 
       if (error) throw error;
 
-      toast({ title: "Success!", description: "Thank you for contributing data." });
+      toast({ title: "Success", description: "Thank you for contributing data" });
       setFormData({ category: "", item: "", price: "", area: "", unit: "unit" });
       onDataAdded(); // Refresh the main list
 

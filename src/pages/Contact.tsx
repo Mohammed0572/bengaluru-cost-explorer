@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import { Mail, Phone, MapPin, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +9,8 @@ const Contact = () => {
     <div className="min-h-screen bg-background">
       {/* Content */}
       <div className="container mx-auto px-4 py-16">
-        <motion.div 
+        <div
           className="space-y-8 max-w-4xl mx-auto"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
         >
           <div className="text-center">
             <h2 className="text-3xl font-bold tracking-tight">Get in Touch</h2>
@@ -64,7 +60,7 @@ const Contact = () => {
               </form>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );
