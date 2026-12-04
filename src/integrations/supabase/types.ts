@@ -86,6 +86,8 @@ export type Database = {
           bath: number
           property_type: string
           price: number
+          latitude: number | null
+          longitude: number | null
           source: string
           created_at: string
         }
@@ -97,6 +99,8 @@ export type Database = {
           bath: number
           property_type?: string
           price: number
+          latitude?: number | null
+          longitude?: number | null
           source?: string
           created_at?: string
         }
@@ -108,6 +112,8 @@ export type Database = {
           bath?: number
           property_type?: string
           price?: number
+          latitude?: number | null
+          longitude?: number | null
           source?: string
           created_at?: string
         }
@@ -124,6 +130,8 @@ export type Database = {
           cost_for_two: number
           cuisines: string | null
           rest_type: string | null
+          latitude: number | null
+          longitude: number | null
           source: string
           created_at: string
         }
@@ -137,6 +145,8 @@ export type Database = {
           cost_for_two?: number
           cuisines?: string | null
           rest_type?: string | null
+          latitude?: number | null
+          longitude?: number | null
           source?: string
           created_at?: string
         }
@@ -150,6 +160,8 @@ export type Database = {
           cost_for_two?: number
           cuisines?: string | null
           rest_type?: string | null
+          latitude?: number | null
+          longitude?: number | null
           source?: string
           created_at?: string
         }

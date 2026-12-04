@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Loader2, Home, MapPin, Layers } from "lucide-react";
+import { Loader2, Home, MapPin, Layers, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { fetchProperties, type PropertyListing } from "@/lib/market-data";
+import { NeighborhoodMap } from "@/components/NeighborhoodMap";
 
 type Property = PropertyListing;
 const PAGE_SIZE = 9;
@@ -15,6 +16,9 @@ export default function RealEstate() {
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [view, setView] = useState<"list" | "map">("list");
+  const [mapProperties, setMapProperties] = useState<Property[]>([]);
+  const [mapLoading, setMapLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +48,17 @@ export default function RealEstate() {
     return () => { active = false; };
   }, [page, submittedSearch]);
 
+  useEffect(() => {
+    if (view !== "map") return;
+    let active = true;
+    setMapLoading(true);
+    fetchProperties(submittedSearch, 1000, 1)
+      .then((data) => { if (active) setMapProperties(data); })
+      .catch((err) => { if (active) console.error("Failed to load map properties", err); })
+      .finally(() => { if (active) setMapLoading(false); });
+    return () => { active = false; };
+  }, [submittedSearch, view]);
+
   const handleSearch = () => {
     setSubmittedSearch(search.trim());
     setPage(1);
@@ -72,6 +87,15 @@ export default function RealEstate() {
         </div>
       </div>
 
+      <div className="flex justify-end gap-2" aria-label="Property view">
+        <Button variant={view === "list" ? "default" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
+          <List className="mr-2 h-4 w-4" /> List
+        </Button>
+        <Button variant={view === "map" ? "default" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
+          <Map className="mr-2 h-4 w-4" /> Map
+        </Button>
+      </div>
+
       {loading ? (
         <div className="flex h-64 items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -81,7 +105,18 @@ export default function RealEstate() {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        view === "map" ? mapLoading ? (
+          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        ) : (
+          <NeighborhoodMap listings={mapProperties.map((prop) => ({
+            title: `${prop.bhk} BHK ${prop.property_type}`,
+            location: prop.location,
+            description: `${prop.area.toLocaleString("en-IN")} sq.ft · ${prop.bath} baths`,
+            detail: `₹${Number(prop.price).toLocaleString("en-IN")}`,
+            latitude: prop.latitude,
+            longitude: prop.longitude,
+          }))} />
+        ) : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {properties.map((prop, i) => (
             <div key={i} className="rounded-lg border bg-card p-5">
               <div className="flex justify-between items-start mb-4">
