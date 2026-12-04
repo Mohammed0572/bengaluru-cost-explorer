@@ -1,48 +1,60 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Loader2, Home, MapPin, Layers } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { fetchProperties, type PropertyListing } from "@/lib/market-data";
 
 type Property = PropertyListing;
+const PAGE_SIZE = 9;
 
 export default function RealEstate() {
   const [properties, setProperties] = useState<Property[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [page, setPage] = useState(1);
-
-  const loadProperties = useCallback(async (area = "", pageNum = 1) => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchProperties(area, 9, pageNum);
-      setProperties(data);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load real estate data");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [hasNextPage, setHasNextPage] = useState(false);
 
   useEffect(() => {
-    loadProperties(submittedSearch, page);
-  }, [loadProperties, page, submittedSearch]);
+    let active = true;
+    const loadProperties = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchProperties(submittedSearch, PAGE_SIZE, page);
+        const nextPage = data.length === PAGE_SIZE
+          ? await fetchProperties(submittedSearch, PAGE_SIZE, page + 1)
+          : [];
+        if (active) {
+          setProperties(data);
+          setHasNextPage(nextPage.length > 0);
+        }
+      } catch (err) {
+        if (active) {
+          console.error(err);
+          setError("Failed to load real estate data");
+          setHasNextPage(false);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadProperties();
+    return () => { active = false; };
+  }, [page, submittedSearch]);
 
   const handleSearch = () => {
-    setSubmittedSearch(search);
+    setSubmittedSearch(search.trim());
     setPage(1);
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="mx-auto max-w-7xl space-y-8 pb-12">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Home className="w-8 h-8 text-primary" /> Real Estate Market
+          <h1 className="flex items-center gap-2 text-3xl font-medium">
+            <Home className="h-7 w-7 text-primary" /> Bengaluru property listings
           </h1>
           <p className="text-muted-foreground mt-1">
             Searchable Bengaluru property snapshots
@@ -56,7 +68,7 @@ export default function RealEstate() {
             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             className="w-full md:w-[300px]"
           />
-          <Button onClick={handleSearch}>Search</Button>
+          <Button onClick={handleSearch} className="rounded-md">Search</Button>
         </div>
       </div>
 
@@ -69,32 +81,32 @@ export default function RealEstate() {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {properties.map((prop, i) => (
-            <div key={i} className="bg-card border rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div key={i} className="rounded-lg border bg-card p-5">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="font-bold text-lg text-primary">₹{Number(prop.price).toLocaleString()}</h3>
+                  <h3 className="text-lg font-medium text-primary tabular-nums">₹{Number(prop.price).toLocaleString("en-IN")}</h3>
                   <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
                     <MapPin className="w-3.5 h-3.5" /> {prop.location || 'Unknown Area'}
                   </div>
                 </div>
-                <div className="bg-muted px-2 py-1 rounded text-xs font-medium uppercase tracking-wide">
+                <div className="rounded border border-border bg-muted px-2 py-1 text-xs font-medium">
                   {prop.property_type || 'Property'}
                 </div>
               </div>
               
               <div className="grid grid-cols-3 gap-2 border-t pt-4 text-sm">
                 <div className="flex flex-col items-center justify-center p-2 bg-background rounded-lg">
-                  <span className="font-bold">{prop.bhk}</span>
+                  <span className="font-medium tabular-nums">{prop.bhk}</span>
                   <span className="text-xs text-muted-foreground">BHK</span>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2 bg-background rounded-lg">
-                  <span className="font-bold">{prop.bath}</span>
+                  <span className="font-medium tabular-nums">{prop.bath}</span>
                   <span className="text-xs text-muted-foreground">Baths</span>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2 bg-background rounded-lg">
-                  <span className="font-bold flex items-center gap-1"><Layers className="w-3 h-3"/> {prop.area}</span>
+                  <span className="flex items-center gap-1 font-medium tabular-nums"><Layers className="h-3 w-3"/> {prop.area}</span>
                   <span className="text-xs text-muted-foreground">Sq.Ft</span>
                 </div>
               </div>
@@ -108,7 +120,7 @@ export default function RealEstate() {
         </div>
       )}
 
-      {!loading && properties.length > 0 && (
+      {!loading && !error && (properties.length > 0 || page > 1) && (
         <div className="flex justify-center items-center gap-4 mt-8">
           <Button 
             variant="outline" 
@@ -121,7 +133,7 @@ export default function RealEstate() {
           <Button 
             variant="outline" 
             onClick={() => setPage(p => p + 1)}
-            disabled={properties.length < 9}
+            disabled={!hasNextPage}
           >
             Next
           </Button>

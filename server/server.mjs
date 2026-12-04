@@ -72,7 +72,7 @@ app.get('/api/real-estate', (req, res) => {
 const distPath = resolve(process.cwd(), 'dist');
 app.use(express.static(distPath));
 
-app.get('*', (req, res, next) => {
+app.get('/{*splat}', (req, res, next) => {
   if (req.path.startsWith('/api')) return next();
   const routeSegment = req.path.replace(/^\/+|\/+$/g, '');
   if (routeSegment) {

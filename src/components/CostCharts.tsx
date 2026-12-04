@@ -171,13 +171,15 @@ export const CostCharts = ({ data }: CostChartsProps) => {
                   labelLine={false}
                   label={(entry) => entry.name}
                   outerRadius={80}
-                  fill="#8884d8"
                   dataKey="value"
+                  paddingAngle={0}
                 >
                   {pieChartData.map((_, index) => (
                     <Cell
                       key={`cell-${index}`}
                       fill={COLORS[index % COLORS.length]}
+                      stroke="hsl(var(--card))"
+                      strokeWidth={2}
                     />
                   ))}
                 </Pie>

@@ -1,16 +1,15 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
 import { fetchCostData, CostItem } from "@/lib/mock-data";
-import { Loader2, Copy, MapPin, Home, Utensils, Car, Dumbbell, Film, Stethoscope, SlidersHorizontal, Check } from "lucide-react";
+import { Loader2, Copy, MapPin, Home, Utensils, Car, Dumbbell, Film, Stethoscope, SlidersHorizontal } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 
 const HOUSING_OPTIONS = ["PG Accommodation", "1BHK Rent", "2BHK Rent", "3BHK Rent"];
-const COLORS = ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899"];
+const COLORS = ["#f59e0b", "#d9c8ad", "#a99d8e", "#80776c", "#5f5952"];
 
 export default function LifestyleCalculator() {
   const { toast } = useToast();
@@ -115,7 +114,7 @@ export default function LifestyleCalculator() {
     const text = `My Bengaluru Lifestyle Budget in ${area}:\nTotal: ₹${totalCost.toLocaleString()}/month\n\nBreakdown:\n` + 
       breakdown.map(b => `- ${b.name}: ₹${b.value.toLocaleString()}`).join('\n');
     navigator.clipboard.writeText(text);
-    toast({ title: "Copied!", description: "Summary copied to clipboard." });
+    toast({ title: "Copied", description: "Summary copied to clipboard" });
   };
 
   if (loading) {
@@ -130,29 +129,26 @@ export default function LifestyleCalculator() {
   return (
     <div className="max-w-6xl mx-auto space-y-12 pb-16">
       
-      <div className="text-center space-y-4">
-        <h1 className="text-4xl font-bold flex items-center justify-center gap-3">
-          <SlidersHorizontal className="w-10 h-10 text-primary" /> Lifestyle Calculator
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-primary">Budget planning</p>
+        <h1 className="text-3xl font-medium tracking-tight flex items-center gap-3">
+          <SlidersHorizontal className="w-8 h-8 text-primary" /> Build a Bengaluru budget
         </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">Build your personalized Bengaluru budget. Adjust the dials to see how your lifestyle choices impact your monthly expenses based on real market data.</p>
+        <p className="text-muted-foreground max-w-2xl">Choose a neighborhood and a few everyday habits to estimate a monthly cost from the available price data.</p>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-12">
         {/* LEFT COLUMN: Controls */}
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="space-y-8"
-        >
+        <div className="space-y-8">
           {/* Section 1: Area */}
-          <Card className="border-primary/20 shadow-sm bg-card/50">
+          <Card>
             <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2"><MapPin className="w-5 h-5 text-primary" /> 1. Where do you want to live?</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg font-medium"><MapPin className="w-5 h-5 text-primary" /> Neighborhood</CardTitle>
             </CardHeader>
             <CardContent>
               <Select value={area} onValueChange={setArea}>
                 <SelectTrigger className="w-full h-12 text-lg">
-                  <SelectValue placeholder="Select Neighborhood" />
+                  <SelectValue placeholder="Select neighborhood" />
                 </SelectTrigger>
                 <SelectContent>
                   {uniqueAreas.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
@@ -163,20 +159,20 @@ export default function LifestyleCalculator() {
 
           {/* Section 2: Housing */}
           <div className="space-y-4">
-            <h3 className="text-lg font-bold flex items-center gap-2"><Home className="w-5 h-5 text-primary" /> 2. Housing Preference</h3>
+            <h3 className="text-lg font-medium flex items-center gap-2"><Home className="w-5 h-5 text-primary" /> Housing preference</h3>
             <div className="grid grid-cols-2 gap-3">
               {HOUSING_OPTIONS.map(opt => {
                 const cost = getCost("Housing", opt);
                 const isSelected = housing === opt;
                 return (
-                  <div 
+                  <button
                     key={opt}
                     onClick={() => setHousing(opt)}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${isSelected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}
+                    className={`w-full rounded-lg border p-4 text-left transition-colors ${isSelected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}
                   >
-                    <div className="font-semibold">{opt}</div>
+                    <div className="font-medium">{opt}</div>
                     <div className="text-sm text-muted-foreground mt-1">~₹{Math.round(cost).toLocaleString()}/mo</div>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -184,7 +180,7 @@ export default function LifestyleCalculator() {
 
           {/* Section 3: Lifestyle Dials */}
           <div className="space-y-6 pt-4">
-            <h3 className="text-lg font-bold flex items-center gap-2"><SlidersHorizontal className="w-5 h-5 text-primary" /> 3. Adjust Your Dials</h3>
+            <h3 className="text-lg font-medium flex items-center gap-2"><SlidersHorizontal className="w-5 h-5 text-primary" /> Everyday choices</h3>
             
             {/* Eating Out */}
             <div className="space-y-3">
@@ -222,25 +218,20 @@ export default function LifestyleCalculator() {
               <Slider value={[entertainment]} max={3} step={1} onValueChange={(v) => setEntertainment(v[0])} />
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* RIGHT COLUMN: Results */}
-        <motion.div 
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="sticky top-24"
-        >
-          <Card className="border-none shadow-xl bg-gradient-to-br from-card to-card/50 overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="sticky top-24">
+          <Card>
             
-            <CardHeader className="text-center pb-2 relative z-10">
-              <CardDescription className="uppercase tracking-wider font-bold">Estimated Monthly Cost</CardDescription>
-              <CardTitle className="text-6xl font-black text-primary mt-2">
-                ₹{totalCost.toLocaleString()}
+            <CardHeader className="pb-2">
+              <CardDescription>Estimated monthly cost</CardDescription>
+              <CardTitle className="mt-2 text-5xl font-medium text-primary">
+                ₹{totalCost.toLocaleString("en-IN")}
               </CardTitle>
             </CardHeader>
             
-            <CardContent className="space-y-8 relative z-10 pt-6">
+            <CardContent className="space-y-8 pt-6">
               
               <div className="h-[250px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -251,18 +242,22 @@ export default function LifestyleCalculator() {
                       cy="50%"
                       innerRadius={70}
                       outerRadius={100}
-                      paddingAngle={5}
+                      paddingAngle={0}
                       dataKey="value"
-                      stroke="none"
                     >
                       {breakdown.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                          stroke="hsl(var(--card))"
+                          strokeWidth={2}
+                        />
                       ))}
                     </Pie>
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1e293b', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
-                      itemStyle={{ color: '#f8fafc' }}
-                      formatter={(value: number) => [`₹${value.toLocaleString()}`, undefined]}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))', borderRadius: '8px' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, undefined]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -275,17 +270,17 @@ export default function LifestyleCalculator() {
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
                       <span className="font-medium">{item.name}</span>
                     </div>
-                    <span className="font-bold">₹{item.value.toLocaleString()}</span>
+                    <span className="font-medium tabular-nums">₹{item.value.toLocaleString("en-IN")}</span>
                   </div>
                 ))}
               </div>
 
-              <Button onClick={copySummary} className="w-full h-12 rounded-xl font-bold shadow-md shadow-primary/20 hover:scale-[1.02] transition-transform">
-                <Copy className="w-4 h-4 mr-2" /> Copy Breakdown
+              <Button onClick={copySummary} className="h-11 w-full rounded-md">
+                <Copy className="w-4 h-4 mr-2" /> Copy breakdown
               </Button>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
 
       </div>
     </div>

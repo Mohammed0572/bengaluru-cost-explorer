@@ -10,7 +10,7 @@ interface CostDistributionChartProps {
   totalValue: number;
 }
 
-const COLORS = ["#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6"];
+const COLORS = ["#f59e0b", "#d9c8ad", "#a99d8e", "#80776c", "#5f5952", "#c28b3e"];
 
 export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistributionChartProps) => {
   return (
@@ -18,7 +18,7 @@ export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistrib
       <div className="mb-4">
         <h3 className="text-lg font-semibold">Cost Distribution</h3>
         <p className="text-sm text-muted-foreground">
-          Total estimated average: Rs.{totalValue.toLocaleString("en-IN")}
+          Average monthly cost: ₹{totalValue.toLocaleString("en-IN")}
         </p>
       </div>
       <div className="min-h-0 flex-1">
@@ -32,14 +32,19 @@ export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistrib
               cy="50%"
               innerRadius={55}
               outerRadius={90}
-              paddingAngle={4}
+              paddingAngle={0}
             >
               {categoryStats.map((entry, index) => (
-                <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
+                <Cell
+                  key={entry.name}
+                  fill={COLORS[index % COLORS.length]}
+                  stroke="hsl(var(--card))"
+                  strokeWidth={2}
+                />
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number) => [`Rs.${value.toLocaleString("en-IN")}`, "Average"]}
+              formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, "Average"]}
               contentStyle={{
                 backgroundColor: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",
@@ -48,6 +53,14 @@ export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistrib
             />
           </PieChart>
         </ResponsiveContainer>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2 text-xs text-muted-foreground">
+        {categoryStats.map((entry, index) => (
+          <div key={entry.name} className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+            <span className="truncate">{entry.name}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

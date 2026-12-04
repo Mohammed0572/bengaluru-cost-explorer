@@ -4,37 +4,31 @@
 
 @layer base {
   :root {
-    /* Permanent Dark Theme Base (Reverted to original colors) */
-    --background: 222 47% 7%; /* Deep Navy */
-    --foreground: 210 40% 98%;
-    --card: 222 47% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 47% 10%;
-    --popover-foreground: 210 40% 98%;
-    
-    /* Primary Accent - Saffron/Amber */
+    /* Warm graphite surfaces keep the data and saffron accent in focus. */
+    --background: 30 10% 8%;
+    --foreground: 35 20% 94%;
+    --card: 30 9% 11%;
+    --card-foreground: 35 20% 94%;
+    --popover: 30 9% 11%;
+    --popover-foreground: 35 20% 94%;
+
+    /* Product accent: Bengaluru street-sign saffron */
     --primary: 38 92% 50%;
-    --primary-foreground: 222 47% 11%;
-    
-    /* Secondary & Muted */
-    --secondary: 217 32% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 32% 17%;
-    --muted-foreground: 215 20% 65%;
-    
-    /* Accents & Borders */
+    --primary-foreground: 30 10% 8%;
+
+    --secondary: 30 8% 16%;
+    --secondary-foreground: 35 20% 94%;
+    --muted: 30 8% 16%;
+    --muted-foreground: 30 8% 68%;
+
     --accent: 38 92% 50%;
-    --accent-foreground: 222 47% 11%;
+    --accent-foreground: 30 10% 8%;
     --destructive: 0 62% 30%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 32% 17%;
-    --input: 217 32% 17%;
+    --destructive-foreground: 35 20% 94%;
+    --border: 30 8% 22%;
+    --input: 30 8% 22%;
     --ring: 38 92% 50%;
     --radius: 0.5rem;
-
-    /* Glassmorphism Variables */
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.08);
   }
 }
 
@@ -44,5 +38,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "tnum" 1;
   }
 }

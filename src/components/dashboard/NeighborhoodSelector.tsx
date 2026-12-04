@@ -19,17 +19,17 @@ interface NeighborhoodSelectorProps {
 
 export const NeighborhoodSelector = ({ selectedArea, onSelectArea }: NeighborhoodSelectorProps) => {
   return (
-    <div className="bg-card border rounded-lg p-6 shadow-sm">
+    <div className="bg-card border rounded-xl p-5">
       <div className="flex items-center gap-2 mb-4">
         <MapPin className="w-5 h-5 text-primary" />
-        <h3 className="text-lg font-semibold">Filter by Neighborhood</h3>
+        <h3 className="text-base font-medium">Choose a neighborhood</h3>
       </div>
       <div className="flex flex-wrap gap-2">
         {NEIGHBORHOODS.map((area) => (
           <Button
             key={area}
             variant={selectedArea === area ? "default" : "outline"}
-            className="rounded-full transition-all duration-300"
+            className="rounded-md"
             onClick={() => onSelectArea(area)}
           >
             {area}

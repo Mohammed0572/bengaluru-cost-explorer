@@ -72,7 +72,9 @@ export const fetchRestaurants = async (
 
       const { data, error } = await query;
 
-      if (!error && data && data.length > 0) {
+      // An empty successful response is the end of this source's results,
+      // not a reason to substitute sample restaurants from another source.
+      if (!error && data) {
         return data.map((r) => ({
           name: r.name,
           address: r.address ?? "",
@@ -95,7 +97,7 @@ export const fetchRestaurants = async (
       `/api/restaurants?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
     );
     const data = await res.json();
-    if (res.ok && Array.isArray(data) && data.length > 0) {
+    if (res.ok && Array.isArray(data)) {
       return data;
     }
   } catch {
@@ -103,7 +105,9 @@ export const fetchRestaurants = async (
   }
 
   // 3. Hardcoded fallback
-  return filterByLocation(fallbackRestaurants, area);
+  const filteredFallback = filterByLocation(fallbackRestaurants, area);
+  const start = (page - 1) * limit;
+  return filteredFallback.slice(start, start + limit);
 };
 
 /**
@@ -130,7 +134,7 @@ export const fetchProperties = async (
 
       const { data, error } = await query;
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data.map((p) => ({
           area: Number(p.area),
           location: p.location,
@@ -151,7 +155,7 @@ export const fetchProperties = async (
       `/api/real-estate?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
     );
     const data = await res.json();
-    if (res.ok && Array.isArray(data) && data.length > 0) {
+    if (res.ok && Array.isArray(data)) {
       return data;
     }
   } catch {
@@ -159,5 +163,7 @@ export const fetchProperties = async (
   }
 
   // 3. Hardcoded fallback
-  return filterByLocation(fallbackProperties, area);
+  const filteredFallback = filterByLocation(fallbackProperties, area);
+  const start = (page - 1) * limit;
+  return filteredFallback.slice(start, start + limit);
 };

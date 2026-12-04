@@ -1,19 +1,21 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { motion } from "framer-motion";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { Line, LineChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { fetchCostData, CostItem } from "@/lib/mock-data";
 import { Loader2 } from "lucide-react";
 
-// Mock historical trend data for the chart (static — would need time-series data to make dynamic)
 const trendData = [
-  { month: 'Jan', housing: 20000, food: 8000, transport: 3000 },
-  { month: 'Feb', housing: 20500, food: 8200, transport: 3100 },
-  { month: 'Mar', housing: 20500, food: 8500, transport: 3100 },
-  { month: 'Apr', housing: 21000, food: 8400, transport: 3200 },
-  { month: 'May', housing: 22000, food: 9000, transport: 3500 },
-  { month: 'Jun', housing: 22500, food: 9200, transport: 3600 },
+  { month: "Jan", housing: 20000, food: 8000, transport: 3000 },
+  { month: "Feb", housing: 20500, food: 8200, transport: 3100 },
+  { month: "Mar", housing: 20500, food: 8500, transport: 3100 },
+  { month: "Apr", housing: 21000, food: 8400, transport: 3200 },
+  { month: "May", housing: 22000, food: 9000, transport: 3500 },
+  { month: "Jun", housing: 22500, food: 9200, transport: 3600 },
 ];
+
+const chartText = "#a99d8e";
+const chartGrid = "#403a33";
+const formatInr = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 
 export default function Analytics() {
   const [data, setData] = useState<CostItem[]>([]);
@@ -29,76 +31,86 @@ export default function Analytics() {
   const categoryData = useMemo(() => {
     const stats: Record<string, { total: number; count: number }> = {};
     data.forEach((item) => {
-      const cat = item.category;
-      if (!stats[cat]) stats[cat] = { total: 0, count: 0 };
-      stats[cat].total += Number(item.avg_price || 0);
-      stats[cat].count += 1;
+      const category = item.category;
+      if (!stats[category]) stats[category] = { total: 0, count: 0 };
+      stats[category].total += Number(item.avg_price || 0);
+      stats[category].count += 1;
     });
     return Object.entries(stats)
-      .map(([name, s]) => ({ name, avg: Math.round(s.total / s.count) }))
+      .map(([name, statsForCategory]) => ({ name, avg: Math.round(statsForCategory.total / statsForCategory.count) }))
       .sort((a, b) => b.avg - a.avg);
   }, [data]);
 
   if (loading) {
     return (
-      <div className="flex h-[60vh] items-center justify-center flex-col gap-4">
-        <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-muted-foreground">Loading analytics...</p>
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Loading analytics</p>
       </div>
     );
   }
 
   return (
-    <motion.div 
-      className="space-y-8"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Analytics</h2>
-        <p className="text-muted-foreground mt-1">Deep dive into Bengaluru's cost trends over time.</p>
-      </div>
+    <div className="space-y-8">
+      <header>
+        <p className="text-sm font-medium text-primary">Bengaluru cost guide</p>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">Cost trends</h1>
+        <p className="mt-2 text-muted-foreground">Six months of contributed price movement and category averages</p>
+      </header>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="bg-card border rounded-2xl p-6 shadow-sm">
-          <h3 className="text-xl font-semibold mb-6">Cost Trends (6 Months)</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                <XAxis dataKey="month" stroke="#94a3b8" />
-                <YAxis stroke="#94a3b8" />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#f8fafc' }}
-                  itemStyle={{ color: '#f8fafc' }}
-                />
-                <Area type="monotone" dataKey="housing" stackId="1" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.6} name="Housing" />
-                <Area type="monotone" dataKey="food" stackId="1" stroke="#10b981" fill="#10b981" fillOpacity={0.6} name="Food" />
-                <Area type="monotone" dataKey="transport" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} name="Transport" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Monthly movement</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[320px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={trendData} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
+                  <CartesianGrid strokeDasharray="2 4" stroke={chartGrid} vertical={false} />
+                  <XAxis dataKey="month" stroke={chartText} tickLine={false} axisLine={false} />
+                  <YAxis stroke={chartText} tickLine={false} axisLine={false} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }}
+                    formatter={(value: number) => formatInr(value)}
+                  />
+                  <Line type="monotone" dataKey="housing" stroke="#f59e0b" strokeWidth={2.5} dot={false} name="Housing" />
+                  <Line type="monotone" dataKey="food" stroke="#a99d8e" strokeWidth={2} dot={false} name="Food" />
+                  <Line type="monotone" dataKey="transport" stroke="#6d665d" strokeWidth={2} dot={false} name="Transport" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span><i className="mr-2 inline-block h-2 w-2 rounded-full bg-primary" />Housing</span>
+              <span><i className="mr-2 inline-block h-2 w-2 rounded-full bg-[#a99d8e]" />Food</span>
+              <span><i className="mr-2 inline-block h-2 w-2 rounded-full bg-[#6d665d]" />Transport</span>
+            </div>
+          </CardContent>
+        </Card>
 
-        <div className="bg-card border rounded-2xl p-6 shadow-sm">
-          <h3 className="text-xl font-semibold mb-6">Average by Category</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={categoryData} layout="vertical" margin={{ left: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={true} vertical={false} />
-                <XAxis type="number" stroke="#94a3b8" />
-                <YAxis dataKey="name" type="category" stroke="#94a3b8" />
-                <Tooltip 
-                  cursor={{fill: '#334155'}}
-                  contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#f8fafc' }}
-                />
-                <Bar dataKey="avg" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Avg Cost (₹)" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg font-medium">Average by category</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[320px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={categoryData} layout="vertical" margin={{ left: 12, right: 8 }}>
+                  <CartesianGrid strokeDasharray="2 4" stroke={chartGrid} horizontal={false} />
+                  <XAxis type="number" stroke={chartText} tickLine={false} axisLine={false} tickFormatter={(value) => `${Math.round(Number(value) / 1000)}k`} />
+                  <YAxis dataKey="name" type="category" stroke={chartText} tickLine={false} axisLine={false} width={90} />
+                  <Tooltip
+                    cursor={{ fill: "hsl(var(--muted))" }}
+                    contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }}
+                    formatter={(value: number) => formatInr(value)}
+                  />
+                  <Bar dataKey="avg" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Average cost" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-    </motion.div>
+    </div>
   );
 }
