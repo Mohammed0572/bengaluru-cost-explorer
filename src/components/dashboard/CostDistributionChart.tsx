@@ -49,7 +49,10 @@ export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistrib
                 backgroundColor: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",
                 borderRadius: "8px",
+                color: "hsl(var(--foreground))",
               }}
+              itemStyle={{ color: "hsl(var(--foreground))" }}
+              labelStyle={{ color: "hsl(var(--muted-foreground))" }}
             />
           </PieChart>
         </ResponsiveContainer>

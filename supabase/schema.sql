@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS public.restaurants (
   cost_for_two NUMERIC(10, 2) DEFAULT 0,
   cuisines TEXT,
   rest_type TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
   source TEXT DEFAULT 'Zomato',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -75,6 +77,8 @@ CREATE TABLE IF NOT EXISTS public.real_estate (
   bath INTEGER NOT NULL,
   property_type TEXT DEFAULT 'Apartment',
   price NUMERIC(14, 2) NOT NULL, -- Total price in INR
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
   source TEXT DEFAULT '99acres',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

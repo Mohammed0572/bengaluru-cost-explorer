@@ -32,6 +32,25 @@
   }
 }
 
+.neighborhood-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.neighborhood-map-marker__dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid hsl(var(--card));
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+}
+
+.leaflet-container {
+  font: inherit;
+}
+
 @layer base {
   * {
     @apply border-border;

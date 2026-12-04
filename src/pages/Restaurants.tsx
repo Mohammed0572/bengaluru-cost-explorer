@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Loader2, Utensils, Star, MapPin, IndianRupee } from "lucide-react";
+import { Loader2, Utensils, Star, MapPin, IndianRupee, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
+import { NeighborhoodMap } from "@/components/NeighborhoodMap";
 
 type Restaurant = RestaurantListing;
 const PAGE_SIZE = 6;
@@ -15,6 +16,9 @@ export default function Restaurants() {
   const [committedSearch, setCommittedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [view, setView] = useState<"list" | "map">("list");
+  const [mapRestaurants, setMapRestaurants] = useState<Restaurant[]>([]);
+  const [mapLoading, setMapLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -49,6 +53,17 @@ export default function Restaurants() {
     return () => { active = false; };
   }, [committedSearch, page]);
 
+  useEffect(() => {
+    if (view !== "map") return;
+    let active = true;
+    setMapLoading(true);
+    fetchRestaurants(committedSearch, 1000, 1)
+      .then((data) => { if (active) setMapRestaurants(data); })
+      .catch((err) => { if (active) console.error("Failed to load map restaurants", err); })
+      .finally(() => { if (active) setMapLoading(false); });
+    return () => { active = false; };
+  }, [committedSearch, view]);
+
   const handleSearch = () => {
     setCommittedSearch(search.trim());
     setPage(1);
@@ -77,6 +92,15 @@ export default function Restaurants() {
         </div>
       </div>
 
+      <div className="flex justify-end gap-2" aria-label="Restaurant view">
+        <Button variant={view === "list" ? "default" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
+          <List className="mr-2 h-4 w-4" /> List
+        </Button>
+        <Button variant={view === "map" ? "default" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
+          <Map className="mr-2 h-4 w-4" /> Map
+        </Button>
+      </div>
+
       {loading ? (
         <div className="flex h-64 items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -86,7 +110,18 @@ export default function Restaurants() {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        view === "map" ? mapLoading ? (
+          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        ) : (
+          <NeighborhoodMap listings={mapRestaurants.map((rest) => ({
+            title: rest.name,
+            location: rest.location,
+            description: rest.cuisines,
+            detail: `₹${rest.cost_for_two || "?"} for two`,
+            latitude: rest.latitude,
+            longitude: rest.longitude,
+          }))} />
+        ) : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {restaurants.map((rest, i) => (
             <div key={i} className="rounded-lg border bg-card p-5">
               <div className="flex justify-between items-start mb-2">

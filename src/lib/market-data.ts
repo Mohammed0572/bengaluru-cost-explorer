@@ -9,6 +9,8 @@ export interface RestaurantListing {
   cost_for_two: number;
   cuisines: string;
   rest_type: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface PropertyListing {
@@ -18,6 +20,8 @@ export interface PropertyListing {
   bath: number;
   property_type: string;
   price: number;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export const fallbackRestaurants: RestaurantListing[] = [
@@ -59,18 +63,24 @@ export const fetchRestaurants = async (
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      let query = supabase
-        .from("restaurants")
-        .select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
-        .order("rating", { ascending: false, nullsFirst: false })
-        .order("votes", { ascending: false })
-        .range((page - 1) * limit, page * limit - 1);
+      const buildQuery = (includeCoordinates: boolean) => {
+        let query = supabase
+          .from("restaurants")
+          .select(includeCoordinates
+            ? "name, address, location, rating, votes, cost_for_two, cuisines, rest_type, latitude, longitude"
+            : "name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
+          .order("rating", { ascending: false, nullsFirst: false })
+          .order("votes", { ascending: false })
+          .range((page - 1) * limit, page * limit - 1);
+        if (area) query = query.ilike("location", `%${area}%`);
+        return query;
+      };
 
-      if (area) {
-        query = query.ilike("location", `%${area}%`);
+      let response = await buildQuery(true);
+      if (response.error?.message.includes("latitude") || response.error?.message.includes("longitude")) {
+        response = await buildQuery(false);
       }
-
-      const { data, error } = await query;
+      const { data, error } = response;
 
       // An empty successful response is the end of this source's results,
       // not a reason to substitute sample restaurants from another source.
@@ -84,6 +94,8 @@ export const fetchRestaurants = async (
           cost_for_two: Number(r.cost_for_two),
           cuisines: r.cuisines ?? "",
           rest_type: r.rest_type ?? "",
+          latitude: (r as typeof r & { latitude?: number | null }).latitude == null ? null : Number((r as typeof r & { latitude?: number | null }).latitude),
+          longitude: (r as typeof r & { longitude?: number | null }).longitude == null ? null : Number((r as typeof r & { longitude?: number | null }).longitude),
         }));
       }
     } catch {
@@ -122,17 +134,23 @@ export const fetchProperties = async (
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      let query = supabase
-        .from("real_estate")
-        .select("area, location, bhk, bath, property_type, price")
-        .order("price", { ascending: false })
-        .range((page - 1) * limit, page * limit - 1);
+      const buildQuery = (includeCoordinates: boolean) => {
+        let query = supabase
+          .from("real_estate")
+          .select(includeCoordinates
+            ? "area, location, bhk, bath, property_type, price, latitude, longitude"
+            : "area, location, bhk, bath, property_type, price")
+          .order("price", { ascending: false })
+          .range((page - 1) * limit, page * limit - 1);
+        if (area) query = query.ilike("location", `%${area}%`);
+        return query;
+      };
 
-      if (area) {
-        query = query.ilike("location", `%${area}%`);
+      let response = await buildQuery(true);
+      if (response.error?.message.includes("latitude") || response.error?.message.includes("longitude")) {
+        response = await buildQuery(false);
       }
-
-      const { data, error } = await query;
+      const { data, error } = response;
 
       if (!error && data) {
         return data.map((p) => ({
@@ -142,6 +160,8 @@ export const fetchProperties = async (
           bath: Number(p.bath),
           property_type: p.property_type,
           price: Number(p.price),
+          latitude: (p as typeof p & { latitude?: number | null }).latitude == null ? null : Number((p as typeof p & { latitude?: number | null }).latitude),
+          longitude: (p as typeof p & { longitude?: number | null }).longitude == null ? null : Number((p as typeof p & { longitude?: number | null }).longitude),
         }));
       }
     } catch {
