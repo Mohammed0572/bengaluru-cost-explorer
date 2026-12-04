@@ -33,11 +33,11 @@ function coordinatesFor(location: string): [number, number] {
   return match ? NEIGHBORHOOD_COORDINATES[match] : BENGALURU;
 }
 
-const markerIcon = L.divIcon({
+const markerIcon = (count: number) => L.divIcon({
   className: "neighborhood-map-marker",
-  html: '<span class="neighborhood-map-marker__dot"></span>',
-  iconSize: [22, 22],
-  iconAnchor: [11, 11],
+  html: `<span class="neighborhood-map-marker__dot">${count > 1 ? count : ""}</span>`,
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
 });
 
 function FitMapBounds({ positions }: { positions: [number, number][] }) {
@@ -52,22 +52,20 @@ function FitMapBounds({ positions }: { positions: [number, number][] }) {
 
 export function NeighborhoodMap({ listings }: { listings: MapListing[] }) {
   const markers = useMemo(() => {
-    const repeatedLocations = new Map<string, number>();
-    return listings.map((listing) => {
+    const groups = new Map<string, { location: string; position: [number, number]; listings: MapListing[] }>();
+    listings.forEach((listing) => {
       const hasCoordinates = Number.isFinite(listing.latitude) && Number.isFinite(listing.longitude);
-      const base: [number, number] = hasCoordinates
+      const position: [number, number] = hasCoordinates
         ? [listing.latitude!, listing.longitude!]
         : coordinatesFor(listing.location);
-      const normalized = listing.location.trim().toLowerCase();
-      const index = repeatedLocations.get(normalized) ?? 0;
-      repeatedLocations.set(normalized, index + 1);
-      const angle = index * 2.399;
-      const radius = hasCoordinates ? 0 : 0.0007 * Math.ceil((index + 1) / 6);
-      return {
-        ...listing,
-        position: [base[0] + Math.sin(angle) * radius, base[1] + Math.cos(angle) * radius] as [number, number],
-      };
+      const key = hasCoordinates
+        ? `coordinates:${position[0].toFixed(4)}:${position[1].toFixed(4)}`
+        : `neighborhood:${listing.location.trim().toLowerCase()}`;
+      const group = groups.get(key) ?? { location: listing.location, position, listings: [] };
+      group.listings.push(listing);
+      groups.set(key, group);
     });
+    return [...groups.entries()].map(([key, group]) => ({ key, ...group }));
   }, [listings]);
 
   return (
@@ -83,21 +81,28 @@ export function NeighborhoodMap({ listings }: { listings: MapListing[] }) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitMapBounds positions={markers.map((listing) => listing.position)} />
-        {markers.map((listing, index) => (
-          <Marker key={`${listing.title}-${listing.location}-${index}`} position={listing.position} icon={markerIcon}>
+        <FitMapBounds positions={markers.map((group) => group.position)} />
+        {markers.map((group) => (
+          <Marker key={group.key} position={group.position} icon={markerIcon(group.listings.length)}>
             <Popup>
-              <div className="min-w-40 space-y-1">
-                <p className="font-semibold">{listing.title}</p>
-                <p>{listing.description}</p>
-                <p>{listing.location} · {listing.detail}</p>
+              <div className="min-w-48 space-y-2">
+                <p className="font-semibold">{group.location} · {group.listings.length} {group.listings.length === 1 ? "listing" : "listings"}</p>
+                <ul className="max-h-48 space-y-2 overflow-y-auto text-xs">
+                  {group.listings.slice(0, 12).map((listing, index) => (
+                    <li key={`${listing.title}-${index}`} className="border-t pt-1">
+                      <p className="font-medium">{listing.title}</p>
+                      <p>{listing.description} · {listing.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+                {group.listings.length > 12 && <p className="text-xs">Showing 12 of {group.listings.length}; use List view for all.</p>}
               </div>
             </Popup>
           </Marker>
         ))}
       </MapContainer>
       <p className="border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-        Pins mark approximate neighborhood locations. Select a pin for listing details.
+        Pins mark neighborhoods or stored coordinates. Select a pin to browse its listings.
       </p>
     </div>
   );

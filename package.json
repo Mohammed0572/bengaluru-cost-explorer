@@ -2,6 +2,7 @@
   "name": "bengaluru-cost-explorer",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "pnpm@11.10.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail \"node server/server.mjs\" \"vite\"",

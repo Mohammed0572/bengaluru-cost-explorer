@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Loader2, Utensils, Star, MapPin, IndianRupee, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
+import { fetchAllRestaurants, fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
 import { NeighborhoodMap } from "@/components/NeighborhoodMap";
 
 type Restaurant = RestaurantListing;
@@ -57,7 +57,7 @@ export default function Restaurants() {
     if (view !== "map") return;
     let active = true;
     setMapLoading(true);
-    fetchRestaurants(committedSearch, 1000, 1)
+    fetchAllRestaurants(committedSearch)
       .then((data) => { if (active) setMapRestaurants(data); })
       .catch((err) => { if (active) console.error("Failed to load map restaurants", err); })
       .finally(() => { if (active) setMapLoading(false); });
@@ -77,7 +77,10 @@ export default function Restaurants() {
             <Utensils className="h-7 w-7 text-primary" /> Bengaluru restaurants
           </h1>
           <p className="text-muted-foreground mt-1">
-            Popular Bengaluru spots with searchable neighborhood data
+            Browse a restaurant dataset snapshot. Ratings and prices may have changed; confirm details before visiting.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Source: <a className="underline underline-offset-4 hover:text-foreground" href="https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset" target="_blank" rel="noreferrer">Zomato Bangalore Dataset by absin7 (CC0)</a>
           </p>
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">

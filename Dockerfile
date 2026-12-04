@@ -3,17 +3,21 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy root dependency manifests
-COPY package.json package-lock.json ./
+# Enable the pinned workspace package manager
+RUN corepack enable
+
+# Copy workspace manifests first for dependency-layer caching
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server/package.json ./server/package.json
 
 # Install dependencies (including devDependencies needed for Vite build)
-RUN npm ci
+RUN pnpm install --frozen-lockfile
 
 # Copy application source code
 COPY . .
 
 # Build production assets into dist/
-RUN npm run build
+RUN pnpm run build
 
 # Stage 2: Production Runner
 FROM node:20-alpine AS runner
@@ -23,9 +27,11 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3001
 
-# Copy server dependency manifests and install production dependencies
-COPY server/package.json server/package-lock.json ./server/
-RUN cd server && npm ci --omit=dev
+# Install only the backend workspace's production dependencies
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server/package.json ./server/package.json
+RUN pnpm install --filter server --prod --frozen-lockfile
 
 # Copy server application files
 COPY server/ ./server/

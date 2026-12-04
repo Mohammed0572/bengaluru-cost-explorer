@@ -71,6 +71,8 @@ export const fetchRestaurants = async (
             : "name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
           .order("rating", { ascending: false, nullsFirst: false })
           .order("votes", { ascending: false })
+          .order("name", { ascending: true })
+          .order("location", { ascending: true })
           .range((page - 1) * limit, page * limit - 1);
         if (area) query = query.ilike("location", `%${area}%`);
         return query;
@@ -122,6 +124,16 @@ export const fetchRestaurants = async (
   return filteredFallback.slice(start, start + limit);
 };
 
+export const fetchAllRestaurants = async (area = ""): Promise<RestaurantListing[]> => {
+  const pageSize = 1000;
+  const listings: RestaurantListing[] = [];
+  for (let page = 1; ; page += 1) {
+    const batch = await fetchRestaurants(area, pageSize, page);
+    listings.push(...batch);
+    if (batch.length < pageSize) return listings;
+  }
+};
+
 /**
  * Fetch real-estate listings from Supabase, falling back to the Express /api
  * endpoint, and then to hardcoded fallback data.
@@ -141,6 +153,9 @@ export const fetchProperties = async (
             ? "area, location, bhk, bath, property_type, price, latitude, longitude"
             : "area, location, bhk, bath, property_type, price")
           .order("price", { ascending: false })
+          .order("location", { ascending: true })
+          .order("bhk", { ascending: true })
+          .order("area", { ascending: true })
           .range((page - 1) * limit, page * limit - 1);
         if (area) query = query.ilike("location", `%${area}%`);
         return query;
@@ -186,4 +201,14 @@ export const fetchProperties = async (
   const filteredFallback = filterByLocation(fallbackProperties, area);
   const start = (page - 1) * limit;
   return filteredFallback.slice(start, start + limit);
+};
+
+export const fetchAllProperties = async (area = ""): Promise<PropertyListing[]> => {
+  const pageSize = 1000;
+  const listings: PropertyListing[] = [];
+  for (let page = 1; ; page += 1) {
+    const batch = await fetchProperties(area, pageSize, page);
+    listings.push(...batch);
+    if (batch.length < pageSize) return listings;
+  }
 };
