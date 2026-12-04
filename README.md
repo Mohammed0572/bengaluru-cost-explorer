@@ -90,13 +90,13 @@ supabase db push
 Install JavaScript dependencies for both the frontend and the Express backend:
 
 ```bash
-npm install
+pnpm install
 ```
 
 Run the frontend and API server concurrently:
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 The Vite app runs on `http://localhost:8080` and proxies `/api/*` requests to the Express server running on `http://localhost:3001`.

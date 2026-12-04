@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Loader2, Home, MapPin, Layers, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { fetchProperties, type PropertyListing } from "@/lib/market-data";
+import { fetchAllProperties, fetchProperties, type PropertyListing } from "@/lib/market-data";
 import { NeighborhoodMap } from "@/components/NeighborhoodMap";
 
 type Property = PropertyListing;
@@ -52,7 +52,7 @@ export default function RealEstate() {
     if (view !== "map") return;
     let active = true;
     setMapLoading(true);
-    fetchProperties(submittedSearch, 1000, 1)
+    fetchAllProperties(submittedSearch)
       .then((data) => { if (active) setMapProperties(data); })
       .catch((err) => { if (active) console.error("Failed to load map properties", err); })
       .finally(() => { if (active) setMapLoading(false); });
@@ -72,7 +72,10 @@ export default function RealEstate() {
             <Home className="h-7 w-7 text-primary" /> Bengaluru property listings
           </h1>
           <p className="text-muted-foreground mt-1">
-            Searchable Bengaluru property snapshots
+            Browse property dataset snapshots from 99acres and 2025 housing data. Prices and availability may have changed.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Sources: <a className="underline underline-offset-4 hover:text-foreground" href="https://www.kaggle.com/datasets/rohan2662/99acres-bengaluru-dataset" target="_blank" rel="noreferrer">99acres Bengaluru (GPL-2.0)</a> · <a className="underline underline-offset-4 hover:text-foreground" href="https://www.kaggle.com/datasets/sydsxdiq/house-prices-bangalore2025" target="_blank" rel="noreferrer">Bangalore 2025 (CC BY-SA 4.0)</a>
           </p>
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -137,7 +140,7 @@ export default function RealEstate() {
                   <span className="text-xs text-muted-foreground">BHK</span>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2 bg-background rounded-lg">
-                  <span className="font-medium tabular-nums">{prop.bath}</span>
+                  <span className="font-medium tabular-nums">{prop.bath > 0 ? prop.bath : "—"}</span>
                   <span className="text-xs text-muted-foreground">Baths</span>
                 </div>
                 <div className="flex flex-col items-center justify-center p-2 bg-background rounded-lg">

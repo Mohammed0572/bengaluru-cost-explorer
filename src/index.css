@@ -38,12 +38,17 @@
 }
 
 .neighborhood-map-marker__dot {
-  display: block;
-  width: 18px;
-  height: 18px;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
   border: 3px solid hsl(var(--card));
   border-radius: 9999px;
   background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 9px;
+  font-weight: 700;
   box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
 }
 
