@@ -74,7 +74,7 @@ export default function LifestyleCalculator() {
     const totalFood = groceries + diningCost;
 
     // Transport
-    let totalTransport = 0;
+    let totalTransport: number;
     if (transport === 0) totalTransport = getCost("Transportation", "Metro"); // Metro
     else if (transport === 1) totalTransport = getCost("Transportation", "Auto") * 20; // Auto occasionally
     else if (transport === 2) totalTransport = getCost("Transportation", "Ola/Uber") * 20; // Cab occasionally
@@ -257,7 +257,7 @@ export default function LifestyleCalculator() {
                     <Tooltip 
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))', borderRadius: '8px' }}
                       itemStyle={{ color: 'hsl(var(--foreground))' }}
-                      formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, undefined]}
+                      formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, undefined]}
                     />
                   </PieChart>
                 </ResponsiveContainer>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,11 +16,10 @@ interface BudgetCalculatorProps {
 export const BudgetCalculator = ({ data }: BudgetCalculatorProps) => {
   const [income, setIncome] = useState<string>("30000");
   const [savingsTarget, setSavingsTarget] = useState<string>("5000");
-  const [totalExpenses, setTotalExpenses] = useState(0);
 
   // Calculate estimated monthly expenses based on the data
-  useEffect(() => {
-    if (data.length === 0) return;
+  const totalExpenses = useMemo(() => {
+    if (data.length === 0) return 0;
 
     // We define a "Standard Basket" of goods for one person per month
     const housing = data.find(d => d.category === "Housing")?.avgPrice || 15000;
@@ -29,7 +28,7 @@ export const BudgetCalculator = ({ data }: BudgetCalculatorProps) => {
     const food = (data.find(d => d.category === "Food")?.avgPrice || 200) * 30 * 2; // Lunch + Dinner for 30 days
     const entertainment = (data.find(d => d.category === "Entertainment")?.avgPrice || 350) * 2; // 2 movies a month
 
-    setTotalExpenses(housing + utilities + transport + food + entertainment);
+    return housing + utilities + transport + food + entertainment;
   }, [data]);
 
   const numericIncome = Number(income) || 0;

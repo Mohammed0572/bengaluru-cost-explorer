@@ -18,7 +18,8 @@ export default function Restaurants() {
   const [hasNextPage, setHasNextPage] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
   const [mapRestaurants, setMapRestaurants] = useState<Restaurant[]>([]);
-  const [mapLoading, setMapLoading] = useState(false);
+  const [loadedMapSearch, setLoadedMapSearch] = useState<string | null>(null);
+  const mapLoading = view === "map" && loadedMapSearch !== committedSearch;
 
   useEffect(() => {
     let active = true;
@@ -56,11 +57,10 @@ export default function Restaurants() {
   useEffect(() => {
     if (view !== "map") return;
     let active = true;
-    setMapLoading(true);
     fetchAllRestaurants(committedSearch)
       .then((data) => { if (active) setMapRestaurants(data); })
       .catch((err) => { if (active) console.error("Failed to load map restaurants", err); })
-      .finally(() => { if (active) setMapLoading(false); });
+      .finally(() => { if (active) setLoadedMapSearch(committedSearch); });
     return () => { active = false; };
   }, [committedSearch, view]);
 

@@ -18,7 +18,8 @@ export default function RealEstate() {
   const [hasNextPage, setHasNextPage] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
   const [mapProperties, setMapProperties] = useState<Property[]>([]);
-  const [mapLoading, setMapLoading] = useState(false);
+  const [loadedMapSearch, setLoadedMapSearch] = useState<string | null>(null);
+  const mapLoading = view === "map" && loadedMapSearch !== submittedSearch;
 
   useEffect(() => {
     let active = true;
@@ -51,11 +52,10 @@ export default function RealEstate() {
   useEffect(() => {
     if (view !== "map") return;
     let active = true;
-    setMapLoading(true);
     fetchAllProperties(submittedSearch)
       .then((data) => { if (active) setMapProperties(data); })
       .catch((err) => { if (active) console.error("Failed to load map properties", err); })
-      .finally(() => { if (active) setMapLoading(false); });
+      .finally(() => { if (active) setLoadedMapSearch(submittedSearch); });
     return () => { active = false; };
   }, [submittedSearch, view]);
 

@@ -117,7 +117,7 @@ export default function Analytics() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", color: "hsl(var(--foreground))" }}
                       labelStyle={{ color: "hsl(var(--muted-foreground))" }}
-                      formatter={(value: number) => formatInr(value)}
+                      formatter={(value) => formatInr(Number(value ?? 0))}
                     />
                     <Line type="monotone" dataKey="average" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} name="Average price" />
                   </LineChart>
@@ -148,7 +148,7 @@ export default function Analytics() {
                   <Tooltip
                     cursor={{ fill: "hsl(var(--muted))" }}
                     contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }}
-                    formatter={(value: number) => formatInr(value)}
+                    formatter={(value) => formatInr(Number(value ?? 0))}
                   />
                   <Bar dataKey="avg" fill="#f59e0b" radius={[0, 4, 4, 0]} name="Average cost" />
                 </BarChart>

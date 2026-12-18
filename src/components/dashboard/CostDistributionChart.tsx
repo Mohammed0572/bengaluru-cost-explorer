@@ -44,7 +44,7 @@ export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistrib
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, "Average"]}
+              formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, "Average"]}
               contentStyle={{
                 backgroundColor: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",

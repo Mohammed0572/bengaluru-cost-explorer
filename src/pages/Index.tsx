@@ -25,7 +25,15 @@ export default function Index() {
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    fetchCostData().then((data) => {
+      if (!active) return;
+      setItems(data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filteredItems = items.filter((item) => {

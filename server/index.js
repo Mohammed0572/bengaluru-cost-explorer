@@ -4,7 +4,6 @@ const cors = require('cors');
 
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const xss = require('xss-clean');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -29,9 +28,6 @@ app.use(cors({
 
 // Body parser, reading data from body into req.body
 app.use(express.json({ limit: '10kb' })); // Limit body size
-
-// Data sanitization against XSS
-app.use(xss());
 
 // Import Routes
 const expensesRouter = require('./routes/expenses');

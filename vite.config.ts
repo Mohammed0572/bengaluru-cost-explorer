@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import tailwindcss from "@tailwindcss/vite";
 import { componentTagger } from "lovable-tagger";
 import { injectSeoMeta, OG_IMAGE_ASSET_PATH, PAGE_SEO } from "./src/seo/meta.ts";
 
@@ -10,7 +11,7 @@ import { injectSeoMeta, OG_IMAGE_ASSET_PATH, PAGE_SEO } from "./src/seo/meta.ts"
  * per-route HTML entry points with build-time Open Graph and Twitter meta tags.
  */
 function seoMetaPlugin(): Plugin {
-  const ogImageSourcePath = path.resolve(__dirname, OG_IMAGE_ASSET_PATH);
+  const ogImageSourcePath = path.resolve(import.meta.dirname, OG_IMAGE_ASSET_PATH);
 
   return {
     name: "seo-meta-plugin",
@@ -38,7 +39,7 @@ function seoMetaPlugin(): Plugin {
       }
     },
     writeBundle(outputOptions) {
-      const outDir = outputOptions.dir ?? path.resolve(__dirname, "dist");
+      const outDir = outputOptions.dir ?? path.resolve(import.meta.dirname, "dist");
       const rootHtmlPath = path.join(outDir, "index.html");
       if (!fs.existsSync(rootHtmlPath)) {
         return;
@@ -68,10 +69,10 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-  plugins: [react(), seoMetaPlugin(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), tailwindcss(), seoMetaPlugin(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 }));
