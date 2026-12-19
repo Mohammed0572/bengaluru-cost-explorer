@@ -16,7 +16,7 @@ These are dataset snapshots, not live availability or current market quotes. The
 
 ## Importing `cost_items` snapshots from CSV
 
-First apply `../migrations/20261219184500_add_cost_item_provenance.sql` so `cost_items` has `median_price`, `sample_size`, `observed_at`, `price_type`, and the partial unique index `cost_items_snapshot_import_key`.
+First apply `../migrations/20261219184500_add_cost_item_provenance.sql` and `../migrations/20261219184600_fix_cost_items_schema_and_rls.sql` so `cost_items` has `median_price`, `p25_price`, `p75_price`, `sample_size`, `observed_at`, `price_type`, nullable `avg_price`/`min_price`/`max_price`, the partial unique index `cost_items_snapshot_import_key`, and the restricted crowdsourced-only public INSERT RLS policy.
 
 Use `scripts/import-cost-items.mjs` to validate, normalize, deduplicate, and convert CSV snapshots (for example, RentWise asking rents or official tariff sheets) into an idempotent SQL file:
 

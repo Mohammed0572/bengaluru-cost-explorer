@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { budgetPrice, categoryPrices, filterPrices, formatInr, housingAverages, neighborhoods, priceUnit } from "../src/lib/prices.ts";
+import {
+  budgetPrice,
+  categoryPrices,
+  categoryPricesSeparated,
+  filterPrices,
+  formatInr,
+  housingAverages,
+  latestCostSnapshots,
+  neighborhoods,
+  priceUnit,
+  representativePrice,
+} from "../src/lib/prices.ts";
 
 const prices = [
   { area: "Koramangala", category: "Housing", item: "1BHK Rent", avg_price: 26000, unit: "month" },
@@ -17,12 +28,42 @@ test("neighborhoods come from the records and omit the citywide filter", () => {
   assert.deepEqual(neighborhoods(prices), ["Electronic City", "Koramangala"]);
 });
 
-test("search and area intersect, and only monthly rents contribute to 1BHK rent", () => {
+test("search and area intersect, and housing summaries never mix BHK tiers", () => {
   const matches = filterPrices(prices, "Koramangala", " 1 BHK ");
   assert.equal(matches.length, 3);
-  assert.deepEqual(housingAverages(matches), { housing: 27000, rent: 27000 });
-  assert.deepEqual(housingAverages(filterPrices(prices, "Koramangala", "")), { housing: 33000, rent: 27000 });
+  assert.deepEqual(housingAverages(matches), { rent: 27000, rent2bhk: null, byConfig: { "1bhk": 27000 } });
+  assert.deepEqual(housingAverages(filterPrices(prices, "Koramangala", "")), {
+    rent: 27000,
+    rent2bhk: 45000,
+    byConfig: { "1bhk": 27000, "2bhk": 45000 },
+  });
   assert.equal(housingAverages(prices).rent, 70000 / 3);
+
+  // Yelahanka regression test: 2BHK (36k), 3BHK (60k), 4BHK (550k) must stay separate (never 215,333).
+  const yelahanka = [
+    { area: "Yelahanka", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 36000, unit: "month", observed_at: "2026-12-19", source: "RentWise" },
+    { area: "Yelahanka", category: "Housing", item: "3BHK Rent", avg_price: null, median_price: 60000, unit: "month", observed_at: "2026-12-19", source: "RentWise" },
+    { area: "Yelahanka", category: "Housing", item: "4BHK Rent", avg_price: null, median_price: 550000, unit: "month", observed_at: "2026-12-19", source: "RentWise" },
+  ];
+  const summary = housingAverages(yelahanka);
+  assert.equal(summary.rent, null);
+  assert.equal(summary.rent2bhk, 36000);
+  assert.deepEqual(summary.byConfig, { "2bhk": 36000, "3bhk": 60000, "4bhk": 550000 });
+  const separated = categoryPricesSeparated(yelahanka, "month");
+  assert.equal(separated.average, null);
+  assert.equal(separated.rows.length, 3);
+});
+
+test("historical snapshots never distort current averages", () => {
+  const withHistory = [
+    { area: "Hebbal", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 15000, unit: "month", observed_at: "2026-10-27", source: "RentWise" },
+    { area: "Hebbal", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 16000, unit: "month", observed_at: "2026-11-15", source: "RentWise" },
+    { area: "Hebbal", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 20000, unit: "month", observed_at: "2026-12-19", source: "RentWise" },
+  ];
+  assert.equal(latestCostSnapshots(withHistory).length, 1);
+  assert.equal(housingAverages(withHistory).rent2bhk, 20000);
+  assert.equal(budgetPrice(withHistory, "Hebbal", "Housing", "2BHK Rent", "month"), 20000);
+  assert.equal(categoryPrices(withHistory, "month").average, 20000);
 });
 
 test("category averages compare one unit and weight each record once", () => {
@@ -38,9 +79,11 @@ test("category averages compare one unit and weight each record once", () => {
 
 test("empty filters and absent units have no price, while zero is valid", () => {
   const empty = filterPrices(prices, "Electronic City", "coffee");
-  assert.deepEqual(housingAverages(empty), { housing: null, rent: null });
+  assert.deepEqual(housingAverages(empty), { rent: null, rent2bhk: null, byConfig: {} });
   assert.equal(categoryPrices(prices, "ride").average, null);
   assert.equal(housingAverages([{ ...prices[0], avg_price: 0 }]).rent, 0);
+  assert.equal(representativePrice({ avg_price: null, median_price: 24000 }), 24000);
+  assert.equal(representativePrice({ avg_price: null, median_price: null }), null);
 });
 
 test("units and rupees use consistent display formats", () => {

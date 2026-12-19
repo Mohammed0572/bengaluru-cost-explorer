@@ -62,10 +62,12 @@ test("normalizeCostItemRow maps RentWise-style rental rows and canonicalizes hou
     area: "Vijayanagar",
     category: "Housing",
     item: "2BHK Rent",
-    min_price: 28500,
-    max_price: 28500,
-    avg_price: 28500,
+    min_price: null,
+    max_price: null,
+    avg_price: null,
     median_price: 28500,
+    p25_price: null,
+    p75_price: null,
     unit: "month",
     source: "RentWise (CC BY 4.0)",
     observed_at: "2026-12-01",
@@ -93,8 +95,8 @@ test("normalizeCostItemRow maps RentWise-style rental rows and canonicalizes hou
       area: "Ulsoor",
       bhk: "1RK",
       median_price: "12000",
-      min_price: "10500",
-      max_price: "14000",
+      p25_price: "10500",
+      p75_price: "14000",
       sample_size: "5",
       observed_at: "2026-12-19",
     },
@@ -102,10 +104,12 @@ test("normalizeCostItemRow maps RentWise-style rental rows and canonicalizes hou
   );
   assert.equal(rk.area, "Halasuru");
   assert.equal(rk.item, "1RK Rent");
-  assert.equal(rk.min_price, 10500);
-  assert.equal(rk.max_price, 14000);
+  assert.equal(rk.p25_price, 10500);
+  assert.equal(rk.p75_price, 14000);
+  assert.equal(rk.min_price, null);
+  assert.equal(rk.max_price, null);
   assert.equal(rk.median_price, 12000);
-  assert.equal(rk.avg_price, 12000);
+  assert.equal(rk.avg_price, null);
 });
 
 test("normalizeCostItemRow rejects invalid dates, sample sizes, and inverted ranges", () => {
@@ -122,6 +126,50 @@ test("normalizeCostItemRow rejects invalid dates, sample sizes, and inverted ran
         observed_at: "2026-02-30",
       }),
     /invalid calendar date/,
+  );
+  assert.throws(
+    () =>
+      normalizeCostItemRow({
+        __row: 2,
+        area: "Hebbal",
+        category: "Housing",
+        item: "1BHK Rent",
+        avg_price: "20000",
+        unit: "month",
+        source: "Test",
+        observed_at: "2026-13",
+      }),
+    /invalid calendar month/,
+  );
+  assert.throws(
+    () =>
+      normalizeCostItemRow({
+        __row: 2,
+        area: "   ",
+        category: "Housing",
+        item: "1BHK Rent",
+        avg_price: "20000",
+        unit: "month",
+        source: "Test",
+        observed_at: "2026-12",
+      }),
+    /missing required area/,
+  );
+  assert.throws(
+    () =>
+      normalizeCostItemRow({
+        __row: 3,
+        area: "Hebbal",
+        category: "Housing",
+        item: "1BHK Rent",
+        avg_price: "20000",
+        p25_price: "30000",
+        p75_price: "20000",
+        unit: "month",
+        source: "Test",
+        observed_at: "2026-12-01",
+      }),
+    /p25_price/,
   );
   assert.throws(
     () =>
@@ -202,8 +250,11 @@ test("parseCsv + normalizeCostItemRow handle RentWise rent-history.csv snapshots
   assert.equal(rows[0].observed_at, "2026-10-27");
   assert.equal(rows[0].area, "AECS Layout");
   assert.equal(rows[0].item, "2BHK Rent");
-  assert.equal(rows[0].min_price, 32000);
-  assert.equal(rows[0].max_price, 45000);
+  assert.equal(rows[0].p25_price, 32000);
+  assert.equal(rows[0].p75_price, 45000);
+  assert.equal(rows[0].min_price, null);
+  assert.equal(rows[0].max_price, null);
+  assert.equal(rows[0].avg_price, null);
   assert.equal(rows[0].median_price, 38000);
   assert.equal(rows[0].sample_size, 7);
   assert.equal(rows[1].item, "1RK Rent");

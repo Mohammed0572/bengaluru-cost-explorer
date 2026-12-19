@@ -69,9 +69,11 @@ export default function LifestyleCalculator() {
     if (local.length === 0) return { local: false, range: null, sampleSize: null, observedAt: null };
     const preferred = [...local].sort((a, b) => (b.observed_at ?? "").localeCompare(a.observed_at ?? ""))[0];
     const range =
-      preferred.min_price != null && preferred.max_price != null && preferred.min_price > 0 && preferred.max_price > preferred.min_price
-        ? `${formatInr(preferred.min_price)}–${formatInr(preferred.max_price)}`
-        : null;
+      preferred.p25_price != null && preferred.p75_price != null && preferred.p25_price > 0 && preferred.p75_price > preferred.p25_price
+        ? `IQR (p25–p75) ${formatInr(preferred.p25_price)}–${formatInr(preferred.p75_price)}`
+        : preferred.min_price != null && preferred.max_price != null && preferred.min_price > 0 && preferred.max_price > preferred.min_price
+          ? `Range ${formatInr(preferred.min_price)}–${formatInr(preferred.max_price)}`
+          : null;
     return {
       local: true,
       range,
@@ -309,7 +311,7 @@ export default function LifestyleCalculator() {
                 {rentConfidence.local
                   ? [
                       `Using local ${area} ${housing} prices`,
-                      rentConfidence.range && `IQR ${rentConfidence.range}`,
+                      rentConfidence.range,
                       rentConfidence.sampleSize != null && `n=${rentConfidence.sampleSize}`,
                       rentConfidence.observedAt && `as of ${rentConfidence.observedAt}`,
                     ].filter(Boolean).join(" · ")

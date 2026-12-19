@@ -1,0 +1,4 @@
+area,category,item,avg_price,min_price,max_price,median_price,p25_price,p75_price,unit,source,observed_at,sample_size,price_type
+BTM,Housing,1BHK Rent,,,,17000,13000,24000,month,Example Template (replace with real source),2026-12-01,42,asking
+JP Nagar,Housing,2BHK Rent,,,,30000,24000,42000,month,Example Template (replace with real source),2026-12-01,38,asking
+Bellandur,Housing,2BHK Rent,41000,32000,54000,,,,month,Example Template (replace with real source),2026-12-01,64,survey

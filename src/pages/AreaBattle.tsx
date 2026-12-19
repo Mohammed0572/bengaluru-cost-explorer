@@ -3,41 +3,43 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowLeftRight, Loader2, MapPin } from "lucide-react";
 import type { CostItem } from "@/lib/mock-data";
 import { useCostData } from "@/hooks/use-cost-data";
-import { latestCostSnapshots } from "@/lib/affordability";
-import { formatInr, neighborhoods, meanPrice, priceUnit } from "@/lib/prices";
+import { formatInr, housingConfigKey, isMedianPrice, latestCostSnapshots, meanPrice, neighborhoods, priceUnit, representativePrice } from "@/lib/prices";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
 type ComparisonRow = {
   key: string;
-  category: string;
+  title: string;
   unit: string;
   firstPrice: number | null;
   secondPrice: number | null;
-  firstRange: string | null;
-  secondRange: string | null;
-  firstSample: number | null;
-  secondSample: number | null;
-  firstCount: number;
-  secondCount: number;
+  firstMeta: string;
+  secondMeta: string;
 };
 
-type LeaderboardSort = "bhk2" | "bhk1" | "bhk3" | "records";
+type LeaderboardSort = "rk1" | "bhk1" | "bhk2" | "bhk3" | "bhk4" | "records";
 
-const summaryFor = (items: CostItem[], area: string, category: string, unit: string) => {
-  const matching = items.filter((item) => item.area === area && item.category === category && priceUnit(item.unit) === unit);
-  const minValues = matching.map((m) => m.min_price).filter((v): v is number => v != null && v > 0);
-  const maxValues = matching.map((m) => m.max_price).filter((v): v is number => v != null && v > 0);
+const summaryFor = (matching: CostItem[]) => {
+  const count = matching.length;
+  const price = meanPrice(matching);
+  const p25s = matching.map((m) => m.p25_price).filter((v): v is number => v != null && v > 0);
+  const p75s = matching.map((m) => m.p75_price).filter((v): v is number => v != null && v > 0);
+  const mins = matching.map((m) => m.min_price).filter((v): v is number => v != null && v > 0);
+  const maxs = matching.map((m) => m.max_price).filter((v): v is number => v != null && v > 0);
   const samples = matching.map((m) => m.sample_size).filter((v): v is number => v != null && v > 0);
-  const range = minValues.length && maxValues.length && Math.min(...minValues) !== Math.max(...maxValues)
-    ? `${formatInr(Math.min(...minValues))}–${formatInr(Math.max(...maxValues))}`
-    : null;
-  return {
-    price: meanPrice(matching),
-    count: matching.length,
-    range,
-    sample: samples.length ? samples.reduce((sum, n) => sum + n, 0) : null,
-  };
+  const hasMedian = matching.some((m) => isMedianPrice(m));
+  const spread = p25s.length && p75s.length && Math.min(...p25s) !== Math.max(...p75s)
+    ? `IQR ${formatInr(Math.min(...p25s))}–${formatInr(Math.max(...p75s))}`
+    : mins.length && maxs.length && Math.min(...mins) !== Math.max(...maxs)
+      ? `range ${formatInr(Math.min(...mins))}–${formatInr(Math.max(...maxs))}`
+      : null;
+  const nTotal = samples.length ? samples.reduce((sum, n) => sum + n, 0) : null;
+  const meta = [
+    count === 0 ? "0 records" : `${hasMedian ? "Median" : "Avg"} · ${count} ${count === 1 ? "record" : "records"}`,
+    spread,
+    nTotal != null && `n=${nTotal}`,
+  ].filter(Boolean).join(" · ");
+  return { price, meta };
 };
 
 const housingRentFor = (items: CostItem[], area: string, key: string): number | null => {
@@ -46,10 +48,13 @@ const housingRentFor = (items: CostItem[], area: string, key: string): number | 
       item.area === area &&
       item.category === "Housing" &&
       priceUnit(item.unit) === "month" &&
-      item.item.toLowerCase().replace(/\s+/g, "").replace(/rent$/, "") === key,
+      housingConfigKey(item.item) === key,
   );
-  if (matches.length === 0) return null;
-  return matches.reduce((sum, m) => sum + Number(m.median_price ?? m.avg_price), 0) / matches.length;
+  const values = matches
+    .map((m) => representativePrice(m))
+    .filter((v): v is number => v !== null);
+  if (values.length === 0) return null;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
 };
 
 export default function AreaBattle() {
@@ -81,39 +86,53 @@ export default function AreaBattle() {
 
   const rows = useMemo<ComparisonRow[]>(() => {
     if (!area1 || !area2) return [];
-    const pairs = new Map<string, { category: string; unit: string }>();
+    const groups = new Map<string, { title: string; unit: string; category: string; itemKey: string | null }>();
     data.filter((item) => item.area === area1 || item.area === area2).forEach((item) => {
       const unit = priceUnit(item.unit);
-      const key = `${item.category}\u0000${unit}`;
-      pairs.set(key, { category: item.category, unit });
+      // Never merge 1RK, 1BHK, 2BHK, 3BHK, 4BHK, and PG into one Housing average.
+      if (item.category === "Housing") {
+        const itemKey = housingConfigKey(item.item);
+        const key = `Housing\u0000${itemKey}\u0000${unit}`;
+        groups.set(key, { title: `Housing · ${item.item}`, unit, category: item.category, itemKey });
+      } else {
+        const key = `${item.category}\u0000${unit}`;
+        groups.set(key, { title: item.category, unit, category: item.category, itemKey: null });
+      }
     });
-    return [...pairs.entries()]
-      .map(([key, pair]) => {
-        const firstStats = summaryFor(data, area1, pair.category, pair.unit);
-        const secondStats = summaryFor(data, area2, pair.category, pair.unit);
+
+    return [...groups.entries()]
+      .map(([key, group]) => {
+        const matchArea = (area: string) =>
+          data.filter((item) => {
+            if (item.area !== area || item.category !== group.category || priceUnit(item.unit) !== group.unit) {
+              return false;
+            }
+            return group.itemKey === null || housingConfigKey(item.item) === group.itemKey;
+          });
+        const firstStats = summaryFor(matchArea(area1));
+        const secondStats = summaryFor(matchArea(area2));
         return {
           key,
-          ...pair,
+          title: group.title,
+          unit: group.unit,
           firstPrice: firstStats.price,
           secondPrice: secondStats.price,
-          firstRange: firstStats.range,
-          secondRange: secondStats.range,
-          firstSample: firstStats.sample,
-          secondSample: secondStats.sample,
-          firstCount: firstStats.count,
-          secondCount: secondStats.count,
+          firstMeta: firstStats.meta,
+          secondMeta: secondStats.meta,
         };
       })
-      .sort((a, b) => a.category.localeCompare(b.category) || a.unit.localeCompare(b.unit));
+      .sort((a, b) => a.title.localeCompare(b.title) || a.unit.localeCompare(b.unit));
   }, [area1, area2, data]);
 
   const leaderboard = useMemo(() => {
     const items = areas.map((area) => ({
       area,
       records: data.filter((d) => d.area === area).length,
+      rk1: housingRentFor(data, area, "1rk"),
       bhk1: housingRentFor(data, area, "1bhk"),
       bhk2: housingRentFor(data, area, "2bhk"),
       bhk3: housingRentFor(data, area, "3bhk"),
+      bhk4: housingRentFor(data, area, "4bhk"),
     }));
     return items.sort((a, b) => {
       if (leaderboardSort === "records") return b.records - a.records || a.area.localeCompare(b.area);
@@ -142,7 +161,7 @@ export default function AreaBattle() {
         <p className="text-sm font-medium text-primary">Neighborhood comparison{sample && " · Sample prices"}</p>
         <h1 className="mt-2 text-3xl font-medium tracking-tight">Compare Bengaluru neighborhoods</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Compare latest recorded prices by category and unit, or browse the citywide rent leaderboard below.
+          Housing is compared separately by configuration (1RK, 1BHK, 2BHK, 3BHK, 4BHK, PG) using latest snapshots only.
         </p>
       </header>
 
@@ -195,7 +214,7 @@ export default function AreaBattle() {
                 <div className="flex flex-col gap-1 border-b p-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <h2 className="text-lg font-medium">Price comparison</h2>
-                    <p className="text-sm text-muted-foreground">Latest snapshot prices for each category and unit</p>
+                    <p className="text-sm text-muted-foreground">Uses median where reported; housing rows are split by BHK</p>
                   </div>
                   <p className="text-sm text-muted-foreground">{comparableCount} comparable {comparableCount === 1 ? "group" : "groups"}</p>
                 </div>
@@ -203,15 +222,15 @@ export default function AreaBattle() {
                   {rows.map((row) => {
                     const max = Math.max(row.firstPrice ?? 0, row.secondPrice ?? 0, 1);
                     return (
-                      <article key={row.key} className="grid gap-4 p-5 lg:grid-cols-[minmax(124px,0.7fr)_1fr_1fr] lg:items-center">
+                      <article key={row.key} className="grid gap-4 p-5 lg:grid-cols-[minmax(160px,0.8fr)_1fr_1fr] lg:items-center">
                         <div>
-                          <h3 className="font-medium">{row.category}</h3>
+                          <h3 className="font-medium">{row.title}</h3>
                           <p className="text-xs text-muted-foreground">per {row.unit || "unit"}</p>
                         </div>
                         {[
-                          { area: area1, price: row.firstPrice, count: row.firstCount, range: row.firstRange, sample: row.firstSample },
-                          { area: area2, price: row.secondPrice, count: row.secondCount, range: row.secondRange, sample: row.secondSample },
-                        ].map(({ area, price, count, range, sample: n }) => (
+                          { area: area1, price: row.firstPrice, meta: row.firstMeta },
+                          { area: area2, price: row.secondPrice, meta: row.secondMeta },
+                        ].map(({ area, price, meta }) => (
                           <div key={area} className="space-y-2">
                             <div className="flex items-baseline justify-between gap-3">
                               <span className="truncate text-xs text-muted-foreground">{area}</span>
@@ -220,13 +239,7 @@ export default function AreaBattle() {
                             <div className="h-2 overflow-hidden rounded-sm bg-muted">
                               <div className={area === area1 ? "h-full bg-primary" : "h-full bg-muted-foreground"} style={{ width: price === null ? "0%" : `${(price / max) * 100}%` }} />
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {[
-                                `${count} ${count === 1 ? "record" : "records"}`,
-                                range && `range ${range}`,
-                                n != null && `n=${n}`,
-                              ].filter(Boolean).join(" · ")}
-                            </p>
+                            <p className="text-xs text-muted-foreground">{meta}</p>
                           </div>
                         ))}
                       </article>
@@ -242,14 +255,16 @@ export default function AreaBattle() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
                   <div>
                     <h2 className="text-lg font-medium">All neighborhoods leaderboard</h2>
-                    <p className="text-sm text-muted-foreground">Latest monthly rent averages across {leaderboard.length} neighborhoods</p>
+                    <p className="text-sm text-muted-foreground">Latest monthly rent by configuration across {leaderboard.length} neighborhoods (median where reported)</p>
                   </div>
                   <Select value={leaderboardSort} onValueChange={(v) => setLeaderboardSort(v as LeaderboardSort)}>
                     <SelectTrigger aria-label="Sort leaderboard" className="w-44"><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="rk1">Lowest 1RK</SelectItem>
                       <SelectItem value="bhk1">Lowest 1BHK</SelectItem>
                       <SelectItem value="bhk2">Lowest 2BHK</SelectItem>
                       <SelectItem value="bhk3">Lowest 3BHK</SelectItem>
+                      <SelectItem value="bhk4">Lowest 4BHK</SelectItem>
                       <SelectItem value="records">Most records</SelectItem>
                     </SelectContent>
                   </Select>
@@ -259,9 +274,11 @@ export default function AreaBattle() {
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                       <tr>
                         <th className="px-4 py-3 font-medium">Neighborhood</th>
+                        <th className="px-4 py-3 text-right font-medium">1RK</th>
                         <th className="px-4 py-3 text-right font-medium">1BHK</th>
                         <th className="px-4 py-3 text-right font-medium">2BHK</th>
                         <th className="px-4 py-3 text-right font-medium">3BHK</th>
+                        <th className="px-4 py-3 text-right font-medium">4BHK</th>
                         <th className="px-4 py-3 text-right font-medium">Records</th>
                       </tr>
                     </thead>
@@ -277,9 +294,11 @@ export default function AreaBattle() {
                               {row.area}
                             </button>
                           </td>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{row.rk1 != null ? formatInr(row.rk1) : "—"}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">{row.bhk1 != null ? formatInr(row.bhk1) : "—"}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">{row.bhk2 != null ? formatInr(row.bhk2) : "—"}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">{row.bhk3 != null ? formatInr(row.bhk3) : "—"}</td>
+                          <td className="px-4 py-2.5 text-right tabular-nums">{row.bhk4 != null ? formatInr(row.bhk4) : "—"}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{row.records}</td>
                         </tr>
                       ))}

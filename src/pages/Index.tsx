@@ -32,7 +32,7 @@ export default function Index() {
   const areas = neighborhoods(items);
   const area = areas.includes(selectedArea) ? selectedArea : "All Areas";
   const filtered = filterPrices(items, area, search);
-  const { rent, housing } = housingAverages(filtered);
+  const { rent, rent2bhk } = housingAverages(filtered);
   const reset = () => {
     setSelectedArea("All Areas");
     setSearch("");
@@ -64,8 +64,8 @@ export default function Index() {
       </div>
 
       <dl aria-live="polite" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
-        <StatCard title="Average 1BHK rent" value={rent === null ? null : formatInr(rent)} unit="/ month" />
-        <StatCard title="Average housing cost" value={housing === null ? null : formatInr(housing)} unit="/ month" />
+        <StatCard title="1BHK rent (median/avg)" value={rent === null ? null : formatInr(rent)} unit="/ month" />
+        <StatCard title="2BHK rent (median/avg)" value={rent2bhk === null ? null : formatInr(rent2bhk)} unit="/ month" />
         <StatCard title="Matching prices" value={filtered.length} unit={`of ${items.length}`} />
         <StatCard title="Categories" value={new Set(filtered.map(item => item.category)).size} />
       </dl>

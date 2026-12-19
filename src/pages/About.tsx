@@ -108,6 +108,18 @@ const About = () => {
             <span className="text-muted-foreground"> · CC BY-SA 4.0 · Residential property listings</span>
           </li>
           <li className="py-3">
+            <a className="underline underline-offset-4 hover:text-primary" href="https://github.com/datameet/Municipal_Spatial_Data/tree/master/Bangalore" target="_blank" rel="noreferrer">
+              Data&#123;Meet&#125; BBMP Ward Boundaries (2022, KSRSAC)
+            </a>
+            <span className="text-muted-foreground"> · CC BY-SA 2.5 India · 243 simplified Bengaluru ward polygons for map overlays</span>
+          </li>
+          <li className="py-3">
+            <a className="underline underline-offset-4 hover:text-primary" href="https://github.com/geohacker/namma-metro" target="_blank" rel="noreferrer">
+              Namma Metro Lines &amp; Stations (geohacker/namma-metro)
+            </a>
+            <span className="text-muted-foreground"> · MIT License · BMRCL corridor and station coordinates (includes planned/under-construction corridors)</span>
+          </li>
+          <li className="py-3">
             <span className="font-medium">Community contributions</span>
             <span className="text-muted-foreground"> · Anonymous user-submitted everyday prices via the dashboard form</span>
           </li>

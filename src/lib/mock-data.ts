@@ -6,10 +6,12 @@ export interface CostItem {
   id: string;
   category: string;
   item: string;
-  avg_price: number;
+  avg_price: number | null;
   min_price?: number | null;
   max_price?: number | null;
   median_price?: number | null;
+  p25_price?: number | null;
+  p75_price?: number | null;
   sample_size?: number | null;
   observed_at?: string | null;
   price_type?: string | null;
@@ -47,14 +49,17 @@ export const fetchCostData = async () => {
   try {
     const pageSize = 1000;
     const rows: Record<string, unknown>[] = [];
-    let includeProvenance = true;
+    let schemaTier: "full" | "provenance" | "legacy" = "full";
 
     for (let page = 0; ; page += 1) {
       const from = page * pageSize;
       const to = from + pageSize - 1;
-      const columns = includeProvenance
-        ? "id, category, item, min_price, max_price, avg_price, median_price, sample_size, observed_at, price_type, source, unit, area, created_at"
-        : "id, category, item, min_price, max_price, avg_price, source, unit, area, created_at";
+      const columns =
+        schemaTier === "full"
+          ? "id, category, item, min_price, max_price, avg_price, median_price, p25_price, p75_price, sample_size, observed_at, price_type, source, unit, area, created_at"
+          : schemaTier === "provenance"
+            ? "id, category, item, min_price, max_price, avg_price, median_price, sample_size, observed_at, price_type, source, unit, area, created_at"
+            : "id, category, item, min_price, max_price, avg_price, source, unit, area, created_at";
 
       const result = await supabase
         .from("cost_items")
@@ -62,12 +67,18 @@ export const fetchCostData = async () => {
         .order("created_at", { ascending: false })
         .range(from, to);
 
+      if (result.error && schemaTier === "full" && /(p25_price|p75_price)/.test(result.error.message)) {
+        schemaTier = "provenance";
+        page -= 1;
+        continue;
+      }
+
       if (
         result.error &&
-        includeProvenance &&
+        schemaTier === "provenance" &&
         /(median_price|sample_size|observed_at|price_type)/.test(result.error.message)
       ) {
-        includeProvenance = false;
+        schemaTier = "legacy";
         page -= 1;
         continue;
       }
@@ -79,22 +90,26 @@ export const fetchCostData = async () => {
     }
 
     if (rows.length > 0) {
-      const items: CostItem[] = rows.filter((row) => row.avg_price != null).map((row) => ({
-        id: String(row.id),
-        category: String(row.category),
-        item: String(row.item),
-        avg_price: Number(row.avg_price),
-        min_price: row.min_price != null ? Number(row.min_price) : null,
-        max_price: row.max_price != null ? Number(row.max_price) : null,
-        median_price: row.median_price != null ? Number(row.median_price) : null,
-        sample_size: row.sample_size != null ? Number(row.sample_size) : null,
-        observed_at: typeof row.observed_at === "string" ? row.observed_at : null,
-        price_type: typeof row.price_type === "string" ? row.price_type : null,
-        source: typeof row.source === "string" ? row.source : null,
-        unit: priceUnit(typeof row.unit === "string" ? row.unit : null),
-        area: normalizeArea(typeof row.area === "string" ? row.area : null),
-        created_at: String(row.created_at),
-      }));
+      const items: CostItem[] = rows
+        .filter((row) => row.median_price != null || row.avg_price != null)
+        .map((row) => ({
+          id: String(row.id),
+          category: String(row.category),
+          item: String(row.item),
+          avg_price: row.avg_price != null ? Number(row.avg_price) : null,
+          min_price: row.min_price != null ? Number(row.min_price) : null,
+          max_price: row.max_price != null ? Number(row.max_price) : null,
+          median_price: row.median_price != null ? Number(row.median_price) : null,
+          p25_price: row.p25_price != null ? Number(row.p25_price) : null,
+          p75_price: row.p75_price != null ? Number(row.p75_price) : null,
+          sample_size: row.sample_size != null ? Number(row.sample_size) : null,
+          observed_at: typeof row.observed_at === "string" ? row.observed_at : null,
+          price_type: typeof row.price_type === "string" ? row.price_type : null,
+          source: typeof row.source === "string" ? row.source : null,
+          unit: priceUnit(typeof row.unit === "string" ? row.unit : null),
+          area: normalizeArea(typeof row.area === "string" ? row.area : null),
+          created_at: String(row.created_at),
+        }));
       return { items, sample: false };
     }
 

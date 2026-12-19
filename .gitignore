@@ -30,6 +30,7 @@ yarn.lock
 CSV
 csv
 *.csv
+!supabase/imports/cost_items_template.csv
 
 # Supabase temp and SQL commands
 supabase/.temp/

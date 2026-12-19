@@ -36,10 +36,10 @@ test("latestCostSnapshots keeps newest dated snapshot and retains all undated ro
 
 test("rankNeighborhoodsByBudget classifies fits/stretch/over and filters thin samples", () => {
   const items = [
-    { id: "1", area: "Electronic City", category: "Housing", item: "2BHK Rent", avg_price: 23000, median_price: 23000, min_price: 17225, max_price: 30000, sample_size: 60, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
-    { id: "2", area: "Banashankari", category: "Housing", item: "2BHK Rent", avg_price: 36500, median_price: 36500, min_price: 32750, max_price: 43250, sample_size: 6, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
-    { id: "3", area: "Bellandur", category: "Housing", item: "2BHK Rent", avg_price: 62000, median_price: 62000, min_price: 60000, max_price: 65000, sample_size: 13, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
-    { id: "4", area: "Cholanayakanahalli", category: "Housing", item: "2BHK Rent", avg_price: 25000, median_price: 25000, min_price: 24000, max_price: 30000, sample_size: 3, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
+    { id: "1", area: "Electronic City", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 23000, p25_price: 17225, p75_price: 30000, sample_size: 60, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
+    { id: "2", area: "Banashankari", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 36500, p25_price: 32750, p75_price: 43250, sample_size: 6, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
+    { id: "3", area: "Bellandur", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 62000, p25_price: 60000, p75_price: 65000, sample_size: 13, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
+    { id: "4", area: "Cholanayakanahalli", category: "Housing", item: "2BHK Rent", avg_price: null, median_price: 25000, p25_price: 24000, p75_price: 30000, sample_size: 3, unit: "month", observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z" },
     { id: "5", area: "All Areas", category: "Utilities", item: "Electricity", avg_price: 2000, unit: "month", observed_at: null, created_at: "2026-12-01T00:00:00Z" },
   ];
 
