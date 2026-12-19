@@ -75,6 +75,16 @@ export const Footer = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/explore" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  Rent map
+                </Link>
+              </li>
+              <li>
+                <Link to="/area-battle" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  Area Battle
+                </Link>
+              </li>
+              <li>
                 <Link to="/restaurants" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
                   Restaurants
                 </Link>
