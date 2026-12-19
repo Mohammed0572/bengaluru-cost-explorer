@@ -1,8 +1,8 @@
 export default function PrivacyPolicy() {
   return (
-    <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in duration-300 ease-out py-8">
+    <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Privacy Policy</h1>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">Privacy Policy</h1>
         <p className="text-muted-foreground">Last updated: May 2026</p>
       </div>
       
@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground">1. Information We Collect</h2>
           <p>
-            Bengaluru Cost Explorer is a crowdsourced platform. We collect the data you voluntarily submit regarding the cost of living (prices, items, areas). If you create an account, we may collect your email address and name to authenticate you securely via our third-party provider (Supabase).
+            Cost of Living in Bengaluru is a crowdsourced platform. We collect the data you voluntarily submit regarding the cost of living (prices, items, areas). If you create an account, we may collect your email address and name to authenticate you securely via our third-party provider (Supabase).
           </p>
         </section>
 

@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { existsSync } from 'fs';
 import { resolve, sep } from 'path';
 
@@ -88,11 +88,14 @@ app.get('/{*splat}', (req, res, next) => {
   });
 });
 
-const server = app.listen(port, () => {
+app.listen(port, (error) => {
+  if (error) {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`Backend port ${port} is already in use. Stop the existing server before starting another one.`);
+    } else {
+      console.error('Backend server failed to start:', error);
+    }
+    process.exit(1);
+  }
   console.log(`Backend server running on http://localhost:${port}`);
-});
-
-server.on('error', (error) => {
-  console.error('Backend server failed to start:', error);
-  process.exit(1);
 });

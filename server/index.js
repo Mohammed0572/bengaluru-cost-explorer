@@ -3,7 +3,7 @@ const express = require('express');
 const cors = require('cors');
 
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();

@@ -77,7 +77,7 @@ export const PAGE_SEO: Record<string, Partial<PageSeoConfig>> = {
   "/about": {
     title: "About the Project | Cost of Living in Bengaluru",
     description:
-      "Learn about the Bengaluru Cost Explorer project, data methodology, and the student team behind the platform.",
+      "Learn about the Cost of Living in Bengaluru project, data methodology, and the student team behind the platform.",
     url: `${SITE_ORIGIN}/about`,
   },
   "/contact": {

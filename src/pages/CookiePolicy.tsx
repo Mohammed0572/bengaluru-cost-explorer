@@ -1,8 +1,8 @@
 export default function CookiePolicy() {
   return (
-    <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in duration-300 ease-out py-8">
+    <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Cookie Policy</h1>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">Cookie Policy</h1>
         <p className="text-muted-foreground">Last updated: May 2026</p>
       </div>
       
@@ -17,7 +17,7 @@ export default function CookiePolicy() {
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground">2. How We Use Cookies</h2>
           <p>
-            Bengaluru Cost Explorer uses essential cookies strictly for technical purposes. For example, we use them to keep you logged in to your account and to remember your UI preferences (like Dark Mode settings). We do not use third-party advertising or invasive tracking cookies.
+            Cost of Living in Bengaluru uses essential cookies strictly for technical purposes. For example, we use them to keep you logged in to your account and to remember your UI preferences (like Dark Mode settings). We do not use third-party advertising or invasive tracking cookies.
           </p>
         </section>
 

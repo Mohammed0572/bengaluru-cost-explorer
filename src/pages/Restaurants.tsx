@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { Loader2, Utensils, Star, MapPin, IndianRupee, Map, List } from "lucide-react";
+import { Loader2, Star, MapPin, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { fetchAllRestaurants, fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
-import { NeighborhoodMap } from "@/components/NeighborhoodMap";
+import { formatInr } from "@/lib/prices";
+import { LazyNeighborhoodMap } from "@/components/LazyNeighborhoodMap";
 
 type Restaurant = RestaurantListing;
 const PAGE_SIZE = 6;
@@ -70,38 +71,44 @@ export default function Restaurants() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 pb-12">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-medium">
-            <Utensils className="h-7 w-7 text-primary" /> Bengaluru restaurants
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Browse a restaurant dataset snapshot. Ratings and prices may have changed; confirm details before visiting.
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Source: <a className="underline underline-offset-4 hover:text-foreground" href="https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset" target="_blank" rel="noreferrer">Zomato Bangalore Dataset by absin7 (CC0)</a>
-          </p>
-        </div>
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <Input 
-            placeholder="Search neighborhood..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            className="w-full md:w-[300px]"
-          />
-          <Button onClick={handleSearch} className="rounded-md">Search</Button>
-        </div>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <header>
+        <h1 className="text-3xl font-medium tracking-tight">
+          Bengaluru restaurants
+        </h1>
+        <p className="text-muted-foreground mt-2">
+          Compare cuisines and prices for two. Ratings and prices may have changed since these listings were collected.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Source: <a className="underline underline-offset-4 hover:text-foreground" href="https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset" target="_blank" rel="noreferrer">Zomato Bangalore Dataset by absin7 (CC0)</a>
+        </p>
+      </header>
 
-      <div className="flex justify-end gap-2" aria-label="Restaurant view">
-        <Button variant={view === "list" ? "default" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
-          <List className="mr-2 h-4 w-4" /> List
-        </Button>
-        <Button variant={view === "map" ? "default" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
-          <Map className="mr-2 h-4 w-4" /> Map
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full items-center gap-2 sm:max-w-sm">
+          <Input
+            type="search" aria-label="Search by neighborhood" placeholder="Search by neighborhood"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              if (!event.target.value) {
+                setCommittedSearch("");
+                setPage(1);
+              }
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            className="min-w-0"
+          />
+          <Button onClick={handleSearch}>Search</Button>
+        </div>
+        <div className="flex gap-2" role="group" aria-label="Restaurant view">
+          <Button variant={view === "list" ? "secondary" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
+            <List className="h-4 w-4" /> List
+          </Button>
+          <Button variant={view === "map" ? "secondary" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
+            <Map className="h-4 w-4" /> Map
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -116,47 +123,48 @@ export default function Restaurants() {
         view === "map" ? mapLoading ? (
           <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : (
-          <NeighborhoodMap listings={mapRestaurants.map((rest) => ({
+          <LazyNeighborhoodMap listings={mapRestaurants.map((rest) => ({
             title: rest.name,
             location: rest.location,
             description: rest.cuisines,
-            detail: `₹${rest.cost_for_two || "?"} for two`,
+            detail: rest.cost_for_two ? `${formatInr(rest.cost_for_two)} for two` : "Price unavailable",
             latitude: rest.latitude,
             longitude: rest.longitude,
           }))} />
-        ) : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
           {restaurants.map((rest, i) => (
-            <div key={i} className="rounded-lg border bg-card p-5">
-              <div className="flex justify-between items-start mb-2">
+            <div key={i} className="min-w-0 rounded-xl border bg-card p-5">
+              <div className="flex justify-between items-start gap-2 mb-2">
                 <h3 className="line-clamp-1 text-lg font-medium">{rest.name}</h3>
-                <div className="flex items-center gap-1 rounded border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-300">
+                <div className="flex items-center gap-1 shrink-0 text-sm font-medium text-muted-foreground">
                   <span>{rest.rating ?? "N/A"}</span>
-                  <Star className="w-3.5 h-3.5 fill-current" />
+                  <Star aria-label="rating" className="size-4" />
                 </div>
               </div>
               <p className="text-sm text-muted-foreground line-clamp-1 mb-4">{rest.cuisines}</p>
-              
+
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <MapPin className="h-4 w-4 text-muted-foreground" />
                   <span className="line-clamp-1">{rest.location}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                  <span>₹{rest.cost_for_two || '?'} for two</span>
+                  {rest.cost_for_two ? (
+                    <span><span className="font-medium tabular-nums text-foreground">{formatInr(rest.cost_for_two)}</span> for two</span>
+                  ) : "Price unavailable"}
                 </div>
               </div>
             </div>
           ))}
           {restaurants.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground">
-              No restaurants found in this area.
+              No restaurants found in this area
             </div>
           )}
         </div>
       )}
-      
-      {!loading && !error && (restaurants.length > 0 || page > 1) && (
+
+      {view === "list" && !loading && !error && (restaurants.length > 0 || page > 1) && (
         <div className="space-y-3">
           <p role="status" className="text-center text-sm text-muted-foreground">
             {restaurants.length > 0

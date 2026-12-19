@@ -5,56 +5,56 @@ import { Textarea } from "@/components/ui/textarea";
 
 const Contact = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="mx-auto max-w-5xl">
       {/* Content */}
-      <div className="container mx-auto px-4 py-16">
+      <div className="py-4">
         <div
-          className="space-y-8 max-w-4xl mx-auto"
+          className="space-y-6"
         >
-          <div className="text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Get in Touch</h2>
-            <p className="text-muted-foreground mt-2">Have a question or want to report an issue? We'd love to hear from you.</p>
-          </div>
+          <header>
+            <h1 className="text-3xl font-medium tracking-tight">Contact the team</h1>
+            <p className="text-muted-foreground mt-2">Questions about Bengaluru prices or a problem with a listing?</p>
+          </header>
 
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-[minmax(280px,1fr)_2fr]">
             {/* Contact Info */}
             <div className="space-y-6 md:col-span-1">
-              <div className="bg-card border rounded-2xl p-6 shadow-sm flex flex-col gap-4">
-                <div className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors">
-                  <Mail className="w-5 h-5 text-primary" />
+              <div className="bg-card border rounded-xl p-6 flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground break-all">
+                  <Mail className="size-4 shrink-0" />
                   <span>hello@bengalurucost.com</span>
                 </div>
-                <div className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors">
-                  <Phone className="w-5 h-5 text-primary" />
+                <div className="flex items-center gap-2 text-sm text-muted-foreground break-all">
+                  <Phone className="size-4 shrink-0" />
                   <span>+91 98765 43210</span>
                 </div>
-                <div className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors">
-                  <MapPin className="w-5 h-5 text-primary" />
+                <div className="flex items-center gap-2 text-sm text-muted-foreground break-all">
+                  <MapPin className="size-4 shrink-0" />
                   <span>Indiranagar, Bengaluru</span>
                 </div>
               </div>
             </div>
 
             {/* Contact Form */}
-            <div className="md:col-span-2 bg-card border rounded-2xl p-6 shadow-sm">
+            <div className="bg-card border rounded-xl p-6">
               <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Name</label>
-                    <Input placeholder="John Doe" className="bg-background" />
+                    <label htmlFor="contact-name" className="text-sm font-medium">Name</label>
+                    <Input id="contact-name" className="bg-background" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Email</label>
-                    <Input type="email" placeholder="john@example.com" className="bg-background" />
+                    <label htmlFor="contact-email" className="text-sm font-medium">Email</label>
+                    <Input type="email" id="contact-email" className="bg-background" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Message</label>
-                  <Textarea placeholder="How can we help?" className="min-h-[120px] resize-none bg-background" />
+                  <label htmlFor="contact-message" className="text-sm font-medium">Message</label>
+                  <Textarea id="contact-message" className="min-h-[120px] resize-none bg-background" />
                 </div>
                 <Button className="w-full sm:w-auto mt-2">
-                  <Send className="w-4 h-4 mr-2" />
-                  Send Message
+                  <Send className="size-4" />
+                  Send message
                 </Button>
               </form>
             </div>

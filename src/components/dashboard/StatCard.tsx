@@ -1,31 +1,15 @@
-import { ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-
 interface StatCardProps {
   title: string;
-  value: ReactNode;
-  icon?: ReactNode;
-  trend?: string;
-  trendUp?: boolean;
+  value: string | number | null;
+  unit?: string;
 }
 
-export const StatCard = ({ title, value, icon, trend, trendUp = true }: StatCardProps) => {
-  return (
-    <Card>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{title}</p>
-            <div className="text-2xl font-medium tracking-tight tabular-nums">{value}</div>
-            {trend ? (
-              <p className={trendUp ? "text-sm text-emerald-600" : "text-sm text-muted-foreground"}>
-                {trend}
-              </p>
-            ) : null}
-          </div>
-          {icon ? <div className="sr-only">{icon}</div> : null}
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
+export const StatCard = ({ title, value, unit }: StatCardProps) => (
+  <div className="bg-card p-4 sm:p-5">
+    <dt className="text-sm text-muted-foreground">{title}</dt>
+    <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xl font-medium tabular-nums sm:text-2xl">
+      {value ?? <span className="text-base font-normal text-muted-foreground">No data</span>}
+      {unit && value !== null && <span className="text-xs font-normal text-muted-foreground">{unit}</span>}
+    </dd>
+  </div>
+);

@@ -46,21 +46,21 @@ const socialLinks = [
 
 export const Footer = () => {
   return (
-    <footer className="w-full bg-card border-t mt-12 py-12 px-4 md:px-8">
+    <footer className="w-full bg-card border-t mt-8 py-8 px-4 md:px-8">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-12 lg:gap-12">
         <div className="space-y-5 md:col-span-5 lg:col-span-4">
           <div>
-            <h3 className="text-lg font-semibold tracking-tight text-foreground">Cost Explorer</h3>
+            <h3 className="text-lg font-semibold text-foreground">Cost of Living</h3>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               A practical guide to Bengaluru prices, built from neighborhood-level contributions.
             </p>
           </div>
-          <div className="border-l-2 border-primary/60 pl-3 text-sm leading-6 text-muted-foreground">
+          <div className="text-sm leading-6 text-muted-foreground">
             Compare rent, food, transport, utilities, restaurants, property listings, and monthly budgets in one place.
           </div>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-2 md:col-span-7 lg:grid-cols-3">
+        <div className="grid gap-8 sm:grid-cols-2 md:col-span-7 lg:col-span-8 lg:grid-cols-3">
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Explore</h4>
             <ul className="space-y-3">
@@ -93,7 +93,7 @@ export const Footer = () => {
           </div>
 
           <div className="space-y-4">
-            <h4 className="text-sm font-medium">Company</h4>
+            <h4 className="text-sm font-medium">Project</h4>
             <ul className="space-y-3">
               <li>
                 <Link to="/about" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -131,9 +131,9 @@ export const Footer = () => {
         </div>
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-7xl flex-col items-center justify-between gap-4 border-t pt-8 md:flex-row">
+      <div className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-4 border-t pt-8 md:flex-row">
         <p className="text-sm text-muted-foreground text-center md:text-left">
-          © {new Date().getFullYear()} Bengaluru Cost Explorer. All rights reserved.
+          © {new Date().getFullYear()} Cost of Living in Bengaluru. All rights reserved.
         </p>
         <nav aria-label="Social media" className="flex items-center gap-3">
           {socialLinks.map(({ name, href, icon }) => (

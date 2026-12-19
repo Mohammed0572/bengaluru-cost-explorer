@@ -1,6 +1,6 @@
 # Documentation
 
-Documentation for **Bengaluru Cost Explorer**.
+Documentation for **Cost of Living in Bengaluru**.
 
 - [System Architecture](architecture.md) — Frontend, Express fallback API, Supabase schema, and data-fallback flow
 - [Deployment Guide](deployment.md) — GitHub Pages, Netlify, and Docker / GHCR setup

@@ -1,8 +1,8 @@
 export default function TermsAndConditions() {
   return (
-    <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in duration-300 ease-out py-8">
+    <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Terms & Conditions</h1>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">Terms & Conditions</h1>
         <p className="text-muted-foreground">Last updated: May 2026</p>
       </div>
       
@@ -10,7 +10,7 @@ export default function TermsAndConditions() {
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground">1. Acceptance of Terms</h2>
           <p>
-            By accessing and using Bengaluru Cost Explorer, you accept and agree to be bound by the terms and provision of this agreement.
+            By accessing and using Cost of Living in Bengaluru, you accept and agree to be bound by the terms and provision of this agreement.
           </p>
         </section>
 
@@ -31,7 +31,7 @@ export default function TermsAndConditions() {
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground">4. Limitation of Liability</h2>
           <p>
-            In no event shall Bengaluru Cost Explorer be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use the service.
+            In no event shall Cost of Living in Bengaluru be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use the service.
           </p>
         </section>
       </div>

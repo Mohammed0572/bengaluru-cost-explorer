@@ -1,70 +1,59 @@
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { CostItem } from "@/lib/mock-data";
+import { categoryPrices, formatInr, priceUnit } from "@/lib/prices";
 
-interface CategoryStat {
-  name: string;
-  value: number;
-}
+export function CostDistributionChart({ items }: { items: CostItem[] }) {
+  const [selection, setSelection] = useState("month");
+  const units = [...new Set(items.map(item => priceUnit(item.unit)))].sort();
+  const unit = units.includes(selection) ? selection : units.includes("month") ? "month" : units[0];
+  const { rows, count, average } = categoryPrices(items, unit);
+  const highest = rows[0]?.price || 1;
 
-interface CostDistributionChartProps {
-  categoryStats: CategoryStat[];
-  totalValue: number;
-}
-
-const COLORS = ["#f59e0b", "#d9c8ad", "#a99d8e", "#80776c", "#5f5952", "#c28b3e"];
-
-export const CostDistributionChart = ({ categoryStats, totalValue }: CostDistributionChartProps) => {
   return (
-    <div className="flex h-full min-h-[280px] flex-col">
-      <div className="mb-4">
-        <h3 className="text-lg font-semibold">Cost Distribution</h3>
-        <p className="text-sm text-muted-foreground">
-          Average monthly cost: ₹{totalValue.toLocaleString("en-IN")}
-        </p>
+    <section className="min-w-0 rounded-xl border bg-card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-medium">Average price by category</h2>
+        {units.length > 0 && (
+          <Select value={unit} onValueChange={setSelection}>
+            <SelectTrigger aria-label="Price unit" className="h-9 w-auto max-w-full gap-3">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {units.map(name => <SelectItem key={name} value={name}>Per {name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
       </div>
-      <div className="min-h-0 flex-1">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={categoryStats}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius={55}
-              outerRadius={90}
-              paddingAngle={0}
-            >
-              {categoryStats.map((entry, index) => (
-                <Cell
-                  key={entry.name}
-                  fill={COLORS[index % COLORS.length]}
-                  stroke="hsl(var(--card))"
-                  strokeWidth={2}
-                />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, "Average"]}
-              contentStyle={{
-                backgroundColor: "hsl(var(--card))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-                color: "hsl(var(--foreground))",
-              }}
-              itemStyle={{ color: "hsl(var(--foreground))" }}
-              labelStyle={{ color: "hsl(var(--muted-foreground))" }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2 text-xs text-muted-foreground">
-        {categoryStats.map((entry, index) => (
-          <div key={entry.name} className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-            <span className="truncate">{entry.name}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+      {average === null ? (
+        <p className="py-8 text-sm text-muted-foreground">No matching prices. Try another neighborhood or search term.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {count} {count === 1 ? "entry" : "entries"} priced by the {unit}
+          </p>
+          <ol className="space-y-5 py-6">
+            {rows.map(({ name, price, count }, index) => (
+              <li key={name}>
+                <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+                  <span className="min-w-0 break-words">{name} <span className="ml-1 text-xs text-muted-foreground">({count})</span></span>
+                  <span className="shrink-0 font-medium tabular-nums">{formatInr(price)}</span>
+                </div>
+                <div aria-hidden="true" className="h-2 overflow-hidden rounded-sm bg-muted">
+                  <div className={index === 0 ? "h-full bg-primary" : "h-full bg-muted-foreground"}
+                    style={{ width: `${100 * price / highest}%` }} />
+                </div>
+              </li>
+            ))}
+          </ol>
+          {rows.length > 1 && (
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-t pt-4 text-sm">
+              <span className="text-muted-foreground">Average across {count} {count === 1 ? "price" : "prices"}</span>
+              <span className="font-medium tabular-nums">{formatInr(average)} <span className="text-xs font-normal text-muted-foreground">/ {unit}</span></span>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
-};
+}

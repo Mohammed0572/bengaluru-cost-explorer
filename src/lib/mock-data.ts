@@ -1,3 +1,4 @@
+import { priceUnit } from "@/lib/prices";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 
 export interface CostItem {
@@ -28,9 +29,11 @@ export const generateMockData = (): CostItem[] => {
   ];
 };
 
-export const fetchCostData = async (): Promise<CostItem[]> => {
+const samplePrices = () => ({ items: generateMockData().reverse(), sample: true });
+
+export const fetchCostData = async () => {
   if (!isSupabaseConfigured) {
-    return generateMockData();
+    return samplePrices();
   }
 
   try {
@@ -42,21 +45,22 @@ export const fetchCostData = async (): Promise<CostItem[]> => {
     if (error) throw error;
 
     if (data && data.length > 0) {
-      return data.map((row) => ({
+      const items: CostItem[] = data.filter(row => row.avg_price != null).map((row) => ({
         id: row.id,
         category: row.category,
         item: row.item,
         avg_price: Number(row.avg_price),
-        unit: row.unit,
-        area: row.area,
+        unit: priceUnit(row.unit),
+        area: row.area?.trim() || "Bengaluru",
         created_at: row.created_at,
       }));
+      return { items, sample: false };
     }
 
     // Supabase returned no rows — use mock data
-    return generateMockData();
+    return samplePrices();
   } catch (err) {
     console.warn("Supabase fetch failed, using mock data:", err);
-    return generateMockData();
+    return samplePrices();
   }
 };

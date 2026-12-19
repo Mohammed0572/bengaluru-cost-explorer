@@ -1,6 +1,6 @@
-# Contributing to Bengaluru Cost Explorer
+# Contributing to Cost of Living in Bengaluru
 
-Thank you for your interest in contributing to **Bengaluru Cost Explorer**! Whether you are fixing a bug, improving cost datasets, adding neighborhood features, or updating documentation, contributions are welcome.
+Thank you for your interest in contributing to **Cost of Living in Bengaluru**! Whether you are fixing a bug, improving cost datasets, adding neighborhood features, or updating documentation, contributions are welcome.
 
 Please also read and follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 

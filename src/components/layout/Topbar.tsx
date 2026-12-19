@@ -1,44 +1,23 @@
-import { Search, Menu } from "lucide-react";
+import { useState } from "react";
+import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Sidebar } from "./Sidebar";
 
-interface TopbarProps {
-  searchTerm: string;
-  setSearchTerm: (val: string) => void;
-}
-
-export const Topbar = ({
-  searchTerm,
-  setSearchTerm,
-}: TopbarProps) => {
+export const Topbar = () => {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="h-16 border-b bg-card sticky top-0 z-40 flex items-center justify-between px-4 md:px-6">
-      <div className="flex items-center gap-4 flex-1">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden">
-              <Menu className="w-5 h-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64">
-            <Sidebar className="w-full border-none" />
-          </SheetContent>
-        </Sheet>
-
-        <div className="relative max-w-md w-full hidden sm:block">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search costs"
-            className="pl-9 bg-muted border border-border focus-visible:ring-1 focus-visible:ring-primary"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-card px-3 md:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Open navigation"><Menu /></Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="w-64 p-0" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <Sidebar className="w-full border-none" onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
+      <span className="font-medium">Cost of Living</span>
     </header>
   );
 };

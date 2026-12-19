@@ -1,11 +1,4 @@
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 
@@ -43,12 +36,12 @@ export const ContributeForm = ({
     item: "",
     price: "",
     area: "",
-    unit: "unit",
+    unit: "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.category || !formData.item || !formData.price) {
+    if (!formData.category || !formData.item.trim() || !formData.price || !formData.unit.trim()) {
       toast({
         title: "Missing fields",
         description: "Please fill in all required fields.",
@@ -72,26 +65,26 @@ export const ContributeForm = ({
     try {
       const { error } = await supabase.from("cost_items").insert({
         category: formData.category,
-        item: formData.item,
+        item: formData.item.trim(),
         min_price: priceVal,
         max_price: priceVal,
         avg_price: priceVal,
-        unit: formData.unit,
-        area: formData.area || "Bengaluru",
+        unit: formData.unit.trim(),
+        area: formData.area.trim() || "Bengaluru",
       } satisfies CostItemInsert);
 
       if (error) throw error;
 
       toast({
-        title: "Success",
-        description: "Thank you for contributing data.",
+        title: "Price added",
+        description: "Your contribution has been saved",
       });
       setFormData({
         category: "",
         item: "",
         price: "",
         area: "",
-        unit: "unit",
+        unit: "",
       });
       onDataAdded();
     } catch (error: unknown) {
@@ -108,90 +101,79 @@ export const ContributeForm = ({
   };
 
   return (
-    <Card className="max-w-xl mx-auto border-dashed border-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PlusCircle className="w-5 h-5 text-primary" />
-          Contribute Data
-        </CardTitle>
-        <CardDescription>
-          Help improve our database by adding prices you know.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Category</Label>
-              <Select
-                value={formData.category}
-                onValueChange={(v) =>
-                  setFormData({ ...formData, category: v })
-                }>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Housing">Housing</SelectItem>
-                  <SelectItem value="Food">Food</SelectItem>
-                  <SelectItem value="Transportation">Transportation</SelectItem>
-                  <SelectItem value="Utilities">Utilities</SelectItem>
-                  <SelectItem value="Entertainment">Entertainment</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Area / Location</Label>
-              <Input
-                placeholder="e.g. Indiranagar"
-                value={formData.area}
-                onChange={(e) =>
-                  setFormData({ ...formData, area: e.target.value })
-                }
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Item Name</Label>
-            <Input
-              placeholder="e.g. Cold Coffee"
-              value={formData.item}
-              onChange={(e) =>
-                setFormData({ ...formData, item: e.target.value })
-              }
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Price (₹)</Label>
-              <Input
-                type="number"
-                placeholder="0"
-                value={formData.price}
-                onChange={(e) =>
-                  setFormData({ ...formData, price: e.target.value })
-                }
-                min="0"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Unit</Label>
-              <Input
-                placeholder="e.g. cup, month, kg"
-                value={formData.unit}
-                onChange={(e) =>
-                  setFormData({ ...formData, unit: e.target.value })
-                }
-              />
-            </div>
-          </div>
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Submit Contribution
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="cost-category">Category</Label>
+          <Select
+            value={formData.category}
+            onValueChange={(v) =>
+              setFormData({ ...formData, category: v })
+            }>
+            <SelectTrigger id="cost-category">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Housing">Housing</SelectItem>
+              <SelectItem value="Food">Food</SelectItem>
+              <SelectItem value="Transportation">Transportation</SelectItem>
+              <SelectItem value="Utilities">Utilities</SelectItem>
+              <SelectItem value="Entertainment">Entertainment</SelectItem>
+              <SelectItem value="Fitness & Lifestyle">Fitness &amp; Lifestyle</SelectItem>
+              <SelectItem value="Healthcare">Healthcare</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="cost-neighborhood">Neighborhood</Label>
+          <Input id="cost-neighborhood"
+            placeholder="Indiranagar"
+            value={formData.area}
+            onChange={(e) =>
+              setFormData({ ...formData, area: e.target.value })
+            }
+          />
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label htmlFor="cost-item">Item name</Label>
+        <Input id="cost-item" required
+          placeholder="Filter coffee"
+          value={formData.item}
+          onChange={(e) =>
+            setFormData({ ...formData, item: e.target.value })
+          }
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="cost-price">Price (₹)</Label>
+          <Input id="cost-price" required
+            type="number"
+            placeholder="0"
+            value={formData.price}
+            onChange={(e) =>
+              setFormData({ ...formData, price: e.target.value })
+            }
+            min="0"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="cost-unit">Unit</Label>
+          <Input id="cost-unit" required
+            placeholder="Cup or month"
+            value={formData.unit}
+            onChange={(e) =>
+              setFormData({ ...formData, unit: e.target.value })
+            }
+          />
+        </div>
+      </div>
+      <Button type="submit" className="w-full" disabled={loading}>
+        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+        Submit price
+      </Button>
+    </form>
   );
 };
 export default ContributeForm;

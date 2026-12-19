@@ -50,7 +50,7 @@ function FitMapBounds({ positions }: { positions: [number, number][] }) {
   return null;
 }
 
-export function NeighborhoodMap({ listings }: { listings: MapListing[] }) {
+export default function NeighborhoodMap({ listings }: { listings: MapListing[] }) {
   const markers = useMemo(() => {
     const groups = new Map<string, { location: string; position: [number, number]; listings: MapListing[] }>();
     listings.forEach((listing) => {

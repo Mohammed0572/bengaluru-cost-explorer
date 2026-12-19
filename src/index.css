@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -32,71 +31,11 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
-
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-  --animate-fade-in-up: fade-in-up 0.5s ease-out forwards;
-  --animate-float: float 3s ease-in-out infinite;
-  --animate-glow: glow 2s ease-in-out infinite;
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--radix-accordion-content-height);
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height);
-    }
-    to {
-      height: 0;
-    }
-  }
-
-  @keyframes fade-in-up {
-    0% {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-5px);
-    }
-  }
-
-  @keyframes glow {
-    0%, 100% {
-      box-shadow: 0 0 5px rgba(0, 200, 200, 0.2);
-    }
-    50% {
-      box-shadow: 0 0 20px rgba(0, 200, 200, 0.6);
-    }
-  }
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @utility container {
@@ -109,6 +48,8 @@
 
 @layer base {
   :root {
+    color-scheme: dark;
+
     /* Warm graphite surfaces keep the data and saffron accent in focus. */
     --background: 30 10% 8%;
     --foreground: 35 20% 94%;
@@ -126,18 +67,27 @@
     --muted: 30 8% 16%;
     --muted-foreground: 30 8% 68%;
 
-    --accent: 38 92% 50%;
-    --accent-foreground: 30 10% 8%;
+    --accent: 30 8% 19%;
+    --accent-foreground: 35 20% 94%;
     --destructive: 0 62% 30%;
     --destructive-foreground: 35 20% 94%;
     --border: 30 8% 22%;
     --input: 30 8% 22%;
     --ring: 38 92% 50%;
-    --radius: 0.5rem;
+    --radius: 0.625rem;
   }
 
   * {
     @apply border-border;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+
+  .lucide {
+    stroke-width: 1.5;
   }
 
   body {
@@ -162,8 +112,8 @@
   border-radius: 9999px;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
   box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
 }
 

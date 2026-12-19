@@ -1,6 +1,6 @@
-# Supabase Database Setup for Bengaluru Cost Explorer
+# Supabase Database Setup for Cost of Living in Bengaluru
 
-This directory contains the database schema, seed data, and analytical queries for the **Bengaluru Cost Explorer** project.
+This directory contains the database schema, seed data, and analytical queries for the **Cost of Living in Bengaluru** project.
 
 ## Files Overview
 
