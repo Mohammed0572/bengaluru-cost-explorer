@@ -31,8 +31,8 @@ export const DEFAULT_SEO: PageSeoConfig = {
   url: `${SITE_ORIGIN}/`,
   image: `${SITE_ORIGIN}/${OG_IMAGE_ASSET_PATH}`,
   imageType: "image/png",
-  imageWidth: 1909,
-  imageHeight: 919,
+  imageWidth: 1892,
+  imageHeight: 941,
   imageAlt:
     "Cost of Living in Bengaluru interactive dashboard showing neighborhood expense trends and category breakdowns",
   twitterCard: "summary_large_image",

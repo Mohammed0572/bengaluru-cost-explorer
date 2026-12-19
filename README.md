@@ -13,7 +13,7 @@ An interactive, data-driven web application for exploring the cost of living tre
 
 ![Screenshot](assets/New-costoflivingbenagluru.png)
 
-Project URL: [https://costinbengaluru.netlify.app](https://costinbengaluru.netlify.app)
+Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer/](https://mohammed0572.github.io/bengaluru-cost-explorer/)
 
 ## Tech Stack
 
