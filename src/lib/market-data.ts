@@ -51,6 +51,144 @@ export const filterByLocation = <T extends { location: string }>(items: T[], are
   return items.filter((item) => item.location.toLowerCase().includes(query));
 };
 
+const WIN1252_EXTRA: Record<number, number> = {
+  0x20ac: 0x80, 0x201a: 0x82, 0x0192: 0x83, 0x201e: 0x84, 0x2026: 0x85,
+  0x2020: 0x86, 0x2021: 0x87, 0x02c6: 0x88, 0x2030: 0x89, 0x0160: 0x8a,
+  0x2039: 0x8b, 0x0152: 0x8c, 0x017d: 0x8e, 0x2018: 0x91, 0x2019: 0x92,
+  0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+  0x02dc: 0x98, 0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c,
+  0x017e: 0x9e, 0x0178: 0x9f,
+};
+
+const C1_TO_WIN1252: Record<number, string> = {
+  0x80: "€", 0x82: "‚", 0x83: "ƒ", 0x84: "„", 0x85: "…", 0x86: "†", 0x87: "‡",
+  0x88: "ˆ", 0x89: "‰", 0x8a: "Š", 0x8b: "‹", 0x8c: "Œ", 0x8e: "Ž", 0x91: "‘",
+  0x92: "’", 0x93: "“", 0x94: "”", 0x95: "•", 0x96: "–", 0x97: "—", 0x98: "˜",
+  0x99: "™", 0x9a: "š", 0x9b: "›", 0x9c: "œ", 0x9e: "ž", 0x9f: "Ÿ",
+};
+
+// Matches common lead characters produced when UTF-8 bytes are decoded as Latin-1/Windows-1252.
+const MOJIBAKE_HINT_RE = /[ÃÂâ€ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/;
+
+function decodeStrictUtf8(bytes: number[]): string | null {
+  let out = "";
+  for (let i = 0; i < bytes.length; ) {
+    const b1 = bytes[i];
+    if (b1 < 0x80) {
+      out += String.fromCharCode(b1);
+      i += 1;
+      continue;
+    }
+    if (b1 >= 0xc2 && b1 <= 0xdf) {
+      if (i + 1 >= bytes.length) return null;
+      const b2 = bytes[i + 1];
+      if ((b2 & 0xc0) !== 0x80) return null;
+      out += String.fromCodePoint(((b1 & 0x1f) << 6) | (b2 & 0x3f));
+      i += 2;
+      continue;
+    }
+    if (b1 >= 0xe0 && b1 <= 0xef) {
+      if (i + 2 >= bytes.length) return null;
+      const b2 = bytes[i + 1];
+      const b3 = bytes[i + 2];
+      if ((b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80) return null;
+      const cp = ((b1 & 0x0f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f);
+      if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return null;
+      out += String.fromCodePoint(cp);
+      i += 3;
+      continue;
+    }
+    if (b1 >= 0xf0 && b1 <= 0xf4) {
+      if (i + 3 >= bytes.length) return null;
+      const b2 = bytes[i + 1];
+      const b3 = bytes[i + 2];
+      const b4 = bytes[i + 3];
+      if ((b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80 || (b4 & 0xc0) !== 0x80) return null;
+      const cp = ((b1 & 0x07) << 18) | ((b2 & 0x3f) << 12) | ((b3 & 0x3f) << 6) | (b4 & 0x3f);
+      if (cp < 0x10000 || cp > 0x10ffff) return null;
+      out += String.fromCodePoint(cp);
+      i += 4;
+      continue;
+    }
+    return null;
+  }
+  return out;
+}
+
+/**
+ * Repairs single- and multi-pass UTF-8-as-Latin-1/Windows-1252 mojibake
+ * present in imported dataset strings while leaving valid text untouched.
+ */
+export function repairMojibake(value: string): string {
+  if (!value) return value;
+  let current = value;
+  for (let pass = 0; pass < 8; pass += 1) {
+    if (!MOJIBAKE_HINT_RE.test(current)) break;
+    const bytes: number[] = [];
+    let valid = true;
+    for (let i = 0; i < current.length; i += 1) {
+      const code = current.charCodeAt(i);
+      if (code <= 0xff) {
+        bytes.push(code);
+      } else if (WIN1252_EXTRA[code] !== undefined) {
+        bytes.push(WIN1252_EXTRA[code]);
+      } else {
+        valid = false;
+        break;
+      }
+    }
+    if (!valid) break;
+    const decoded = decodeStrictUtf8(bytes);
+    if (!decoded || decoded === current) break;
+    current = decoded;
+  }
+  return current.replace(/[\u0080-\u009f]/g, (ch) => C1_TO_WIN1252[ch.charCodeAt(0)] ?? "");
+}
+
+const normalizeRestaurant = (r: {
+  name: string;
+  address?: string | null;
+  location: string;
+  rating: number | null;
+  votes: number | string;
+  cost_for_two: number | string;
+  cuisines?: string | null;
+  rest_type?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+}): RestaurantListing => ({
+  name: repairMojibake(r.name),
+  address: repairMojibake(r.address ?? ""),
+  location: repairMojibake(r.location),
+  rating: r.rating,
+  votes: Number(r.votes),
+  cost_for_two: Number(r.cost_for_two),
+  cuisines: repairMojibake(r.cuisines ?? ""),
+  rest_type: repairMojibake(r.rest_type ?? ""),
+  latitude: r.latitude == null ? null : Number(r.latitude),
+  longitude: r.longitude == null ? null : Number(r.longitude),
+});
+
+const normalizeProperty = (p: {
+  area: number | string;
+  location: string;
+  bhk: number | string;
+  bath: number | string;
+  property_type: string;
+  price: number | string;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+}): PropertyListing => ({
+  area: Number(p.area),
+  location: repairMojibake(p.location),
+  bhk: Number(p.bhk),
+  bath: Number(p.bath),
+  property_type: repairMojibake(p.property_type),
+  price: Number(p.price),
+  latitude: p.latitude == null ? null : Number(p.latitude),
+  longitude: p.longitude == null ? null : Number(p.longitude),
+});
+
 /**
  * Fetch restaurants from Supabase, falling back to the Express /api endpoint,
  * and then to hardcoded fallback data.
@@ -98,18 +236,7 @@ export const fetchRestaurants = async (
       // An empty successful response is the end of this source's results,
       // not a reason to substitute sample restaurants from another source.
       if (!error && data) {
-        return data.map((r) => ({
-          name: r.name,
-          address: r.address ?? "",
-          location: r.location,
-          rating: r.rating,
-          votes: Number(r.votes),
-          cost_for_two: Number(r.cost_for_two),
-          cuisines: r.cuisines ?? "",
-          rest_type: r.rest_type ?? "",
-          latitude: "latitude" in r && r.latitude != null ? Number(r.latitude) : null,
-          longitude: "longitude" in r && r.longitude != null ? Number(r.longitude) : null,
-        }));
+        return data.map(normalizeRestaurant);
       }
     } catch {
       // fall through to API
@@ -123,7 +250,7 @@ export const fetchRestaurants = async (
     );
     const data = await res.json();
     if (res.ok && Array.isArray(data)) {
-      return data;
+      return data.map(normalizeRestaurant);
     }
   } catch {
     // fall through to fallback
@@ -190,16 +317,7 @@ export const fetchProperties = async (
           : withCoords;
 
       if (!error && data) {
-        return data.map((p) => ({
-          area: Number(p.area),
-          location: p.location,
-          bhk: Number(p.bhk),
-          bath: Number(p.bath),
-          property_type: p.property_type,
-          price: Number(p.price),
-          latitude: "latitude" in p && p.latitude != null ? Number(p.latitude) : null,
-          longitude: "longitude" in p && p.longitude != null ? Number(p.longitude) : null,
-        }));
+        return data.map(normalizeProperty);
       }
     } catch {
       // fall through to API
@@ -213,7 +331,7 @@ export const fetchProperties = async (
     );
     const data = await res.json();
     if (res.ok && Array.isArray(data)) {
-      return data;
+      return data.map(normalizeProperty);
     }
   } catch {
     // fall through to fallback

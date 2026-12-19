@@ -62,3 +62,37 @@ test('restaurant fallback still returns all six entries and ends on page two', a
   assert.equal((await fetchRestaurants('', 6, 1)).length, 6);
   assert.equal((await fetchRestaurants('', 6, 2)).length, 0);
 });
+
+test('repairMojibake decodes multi-encoded UTF-8 strings without altering clean text', async () => {
+  const { repairMojibake, fetchRestaurants } = loadMarketData({
+    supabase: {
+      from: () => ({
+        select() { return this; },
+        order() { return this; },
+        range() {
+          return Promise.resolve({
+            data: [{
+              name: 'SantÃƒÂƒÃ‚ÂƒÃƒÂ‚Ã‚ÂƒÃƒÂƒÃ‚Â‚ÃƒÂ‚Ã‚Â© Spa Cuisine',
+              address: 'Sarjapur ÃƒÂƒÃ‚ÂƒÃƒÂ‚Ã‚ÂƒÃƒÂƒÃ‚Â‚ÃƒÂ‚Ã‚Â‚ÃƒÂƒÃ‚ÂƒÃƒÂ‚Ã‚Â‚ÃƒÂƒÃ‚Â‚ÃƒÂ‚Ã‚Â– Marathahalli',
+              location: 'Indiranagar',
+              rating: 4.9,
+              votes: 246,
+              cost_for_two: 1000,
+              cuisines: 'Healthy Food',
+              rest_type: 'Casual Dining',
+            }],
+            error: null,
+          });
+        },
+      }),
+    },
+  });
+
+  assert.equal(repairMojibake('CafÃ© Felix'), 'Café Felix');
+  assert.equal(repairMojibake('PiÃƒÂƒÃ‚ÂƒÃƒÂ‚Ã‚Â±ata'), 'Piñata');
+  assert.equal(repairMojibake('Byg Brewski Brewing Company'), 'Byg Brewski Brewing Company');
+
+  const [row] = await fetchRestaurants('', 6, 1);
+  assert.equal(row.name, 'Santé Spa Cuisine');
+  assert.equal(row.address, 'Sarjapur – Marathahalli');
+});
