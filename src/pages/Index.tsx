@@ -49,7 +49,7 @@ export default function Index() {
     filteredItems.forEach((item) => {
       const category = item.category;
       if (!stats[category]) stats[category] = { total: 0, count: 0 };
-      stats[category].total += Number(item.avg_price || item.amount || 0);
+      stats[category].total += Number(item.avg_price || 0);
       stats[category].count += 1;
     });
 

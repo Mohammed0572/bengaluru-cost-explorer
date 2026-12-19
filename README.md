@@ -1,13 +1,22 @@
 # Cost of Living in Bengaluru
 
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat&logo=tailwind-css&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB)
 ![React Router](https://img.shields.io/badge/React_Router-CA4245?style=flat&logo=react-router&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=flat&logo=shadcnui&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Recharts-22B5BF?style=flat)
+![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=flat&logo=leaflet&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?style=flat&logo=reactquery&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat&logo=zod&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat&logo=pnpm&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white)
-![Kaggle](https://img.shields.io/badge/Kaggle-20BEFF?style=flat&logo=Kaggle&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
+![Kaggle](https://img.shields.io/badge/Kaggle-20BEFF?style=flat&logo=kaggle&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat)
 
 An interactive, data-driven web application for exploring the cost of living trends across Bengaluru, Karnataka. The project utilizes a React dashboard and Express API to analyze crowdsourced-style cost data alongside local datasets. It features neighborhood filters, a lifestyle calculator, restaurant search, and real-estate browsing to calculate lifestyle correlations and provide actionable insights for residents and students.
 
@@ -17,9 +26,9 @@ Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer](https://mo
 
 ## Tech Stack
 
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite
-- Tailwind CSS + shadcn/ui components
+- Tailwind CSS v4 + shadcn/ui components
 - React Router
 - Recharts
 - Express API server
@@ -27,7 +36,7 @@ Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer](https://mo
 
 ## Features
 
-- Dashboard with cost summaries, category charts, recent contributions, and draggable widgets
+- Dashboard with cost summaries, category charts, and recent contributions
 - Neighborhood filtering for cost data
 - Restaurant explorer backed by the local Zomato dataset
 - Real-estate explorer backed by the local house prices dataset
@@ -43,8 +52,11 @@ src/pages/            Route-level pages
 src/integrations/     Supabase client and generated types
 server/               Express API endpoints
 public/               Static public assets
+docs/                 Architecture, deployment, and API documentation
 supabase/             Supabase project files and migrations
 ```
+
+See [docs/README.md](docs/README.md) for detailed architecture, deployment, and API documentation.
 
 ## System Architecture
 

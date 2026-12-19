@@ -63,12 +63,10 @@ export const fetchRestaurants = async (
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      const buildQuery = (includeCoordinates: boolean) => {
+      const fetchWithCoords = () => {
         let query = supabase
           .from("restaurants")
-          .select(includeCoordinates
-            ? "name, address, location, rating, votes, cost_for_two, cuisines, rest_type, latitude, longitude"
-            : "name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
+          .select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type, latitude, longitude")
           .order("rating", { ascending: false, nullsFirst: false })
           .order("votes", { ascending: false })
           .order("name", { ascending: true })
@@ -78,11 +76,24 @@ export const fetchRestaurants = async (
         return query;
       };
 
-      let response = await buildQuery(true);
-      if (response.error?.message.includes("latitude") || response.error?.message.includes("longitude")) {
-        response = await buildQuery(false);
-      }
-      const { data, error } = response;
+      const fetchWithoutCoords = () => {
+        let query = supabase
+          .from("restaurants")
+          .select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
+          .order("rating", { ascending: false, nullsFirst: false })
+          .order("votes", { ascending: false })
+          .order("name", { ascending: true })
+          .order("location", { ascending: true })
+          .range((page - 1) * limit, page * limit - 1);
+        if (area) query = query.ilike("location", `%${area}%`);
+        return query;
+      };
+
+      const withCoords = await fetchWithCoords();
+      const { data, error } =
+        withCoords.error?.message.includes("latitude") || withCoords.error?.message.includes("longitude")
+          ? await fetchWithoutCoords()
+          : withCoords;
 
       // An empty successful response is the end of this source's results,
       // not a reason to substitute sample restaurants from another source.
@@ -96,8 +107,8 @@ export const fetchRestaurants = async (
           cost_for_two: Number(r.cost_for_two),
           cuisines: r.cuisines ?? "",
           rest_type: r.rest_type ?? "",
-          latitude: (r as typeof r & { latitude?: number | null }).latitude == null ? null : Number((r as typeof r & { latitude?: number | null }).latitude),
-          longitude: (r as typeof r & { longitude?: number | null }).longitude == null ? null : Number((r as typeof r & { longitude?: number | null }).longitude),
+          latitude: "latitude" in r && r.latitude != null ? Number(r.latitude) : null,
+          longitude: "longitude" in r && r.longitude != null ? Number(r.longitude) : null,
         }));
       }
     } catch {
@@ -146,12 +157,10 @@ export const fetchProperties = async (
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      const buildQuery = (includeCoordinates: boolean) => {
+      const fetchWithCoords = () => {
         let query = supabase
           .from("real_estate")
-          .select(includeCoordinates
-            ? "area, location, bhk, bath, property_type, price, latitude, longitude"
-            : "area, location, bhk, bath, property_type, price")
+          .select("area, location, bhk, bath, property_type, price, latitude, longitude")
           .order("price", { ascending: false })
           .order("location", { ascending: true })
           .order("bhk", { ascending: true })
@@ -161,11 +170,24 @@ export const fetchProperties = async (
         return query;
       };
 
-      let response = await buildQuery(true);
-      if (response.error?.message.includes("latitude") || response.error?.message.includes("longitude")) {
-        response = await buildQuery(false);
-      }
-      const { data, error } = response;
+      const fetchWithoutCoords = () => {
+        let query = supabase
+          .from("real_estate")
+          .select("area, location, bhk, bath, property_type, price")
+          .order("price", { ascending: false })
+          .order("location", { ascending: true })
+          .order("bhk", { ascending: true })
+          .order("area", { ascending: true })
+          .range((page - 1) * limit, page * limit - 1);
+        if (area) query = query.ilike("location", `%${area}%`);
+        return query;
+      };
+
+      const withCoords = await fetchWithCoords();
+      const { data, error } =
+        withCoords.error?.message.includes("latitude") || withCoords.error?.message.includes("longitude")
+          ? await fetchWithoutCoords()
+          : withCoords;
 
       if (!error && data) {
         return data.map((p) => ({
@@ -175,8 +197,8 @@ export const fetchProperties = async (
           bath: Number(p.bath),
           property_type: p.property_type,
           price: Number(p.price),
-          latitude: (p as typeof p & { latitude?: number | null }).latitude == null ? null : Number((p as typeof p & { latitude?: number | null }).latitude),
-          longitude: (p as typeof p & { longitude?: number | null }).longitude == null ? null : Number((p as typeof p & { longitude?: number | null }).longitude),
+          latitude: "latitude" in p && p.latitude != null ? Number(p.latitude) : null,
+          longitude: "longitude" in p && p.longitude != null ? Number(p.longitude) : null,
         }));
       }
     } catch {

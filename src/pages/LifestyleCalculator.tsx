@@ -24,7 +24,7 @@ export default function LifestyleCalculator() {
   const [transport, setTransport] = useState<number>(1); // 0-3
   const [fitness, setFitness] = useState<number>(1); // 0-2
   const [entertainment, setEntertainment] = useState<number>(1); // 0-3
-  const [healthcare, setHealthcare] = useState<number>(0); // 0-1
+  const [healthcare] = useState<number>(0); // 0-1
 
   useEffect(() => {
     fetchCostData().then(fetched => {
@@ -245,7 +245,7 @@ export default function LifestyleCalculator() {
                       paddingAngle={0}
                       dataKey="value"
                     >
-                      {breakdown.map((entry, index) => (
+                      {breakdown.map((_entry, index) => (
                         <Cell
                           key={`cell-${index}`}
                           fill={COLORS[index % COLORS.length]}

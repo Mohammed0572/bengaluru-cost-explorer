@@ -7,7 +7,7 @@ interface CategoryCardProps {
   count: number;
   isActive: boolean;
   onClick: () => void;
-  gradientClass: string;
+  gradientClass?: string;
 }
 
 export const CategoryCard = ({ 
@@ -16,7 +16,6 @@ export const CategoryCard = ({
   count, 
   isActive, 
   onClick,
-  gradientClass 
 }: CategoryCardProps) => {
   return (
     <Card

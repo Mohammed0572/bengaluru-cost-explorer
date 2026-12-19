@@ -13,9 +13,7 @@ import {
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Session } from "@supabase/supabase-js";
 import { z } from "zod";
-import { ArrowLeft } from "lucide-react";
 import { ArrowLeft } from "lucide-react";
 
 const authSchema = z.object({
@@ -33,8 +31,6 @@ const authSchema = z.object({
 });
 
 const Auth = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,10 +42,7 @@ const Auth = () => {
     // Set up auth state listener
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         navigate("/");
       }
@@ -57,9 +50,6 @@ const Auth = () => {
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-
       if (session?.user) {
         navigate("/");
       }
@@ -76,7 +66,7 @@ const Auth = () => {
     if (!result.success) {
       toast({
         title: "Validation Error",
-        description: result.error.errors[0].message,
+        description: result.error.issues[0].message,
         variant: "destructive",
       });
       return;
@@ -135,7 +125,7 @@ const Auth = () => {
     if (!result.success) {
       toast({
         title: "Validation Error",
-        description: result.error.errors[0].message,
+        description: result.error.issues[0].message,
         variant: "destructive",
       });
       return;

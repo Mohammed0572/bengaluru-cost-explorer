@@ -16,7 +16,11 @@ export interface ResolvedPageSeo extends PageSeoConfig {
   imageSecureUrl: string;
 }
 
-export const SITE_ORIGIN = "https://costinbengaluru.netlify.app";
+const envSiteOrigin = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_SITE_ORIGIN;
+
+export const SITE_ORIGIN =
+  envSiteOrigin?.replace(/\/+$/, "") ||
+  "https://mohammed0572.github.io/bengaluru-cost-explorer";
 export const OG_IMAGE_ASSET_PATH = "assets/dashboard-preview.png";
 
 export const SEO_META_START = "<!-- SEO_META_START -->";
