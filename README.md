@@ -11,7 +11,7 @@
 
 An interactive, data-driven web application for exploring the cost of living trends across Bengaluru, Karnataka. The project utilizes a React dashboard and Express API to analyze crowdsourced-style cost data alongside local datasets. It features neighborhood filters, a lifestyle calculator, restaurant search, and real-estate browsing to calculate lifestyle correlations and provide actionable insights for residents and students.
 
-![Screenshot](assets/New-costoflivingbenagluru.png)
+![Screenshot](assets/dashboard-preview.png)
 
 Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer/](https://mohammed0572.github.io/bengaluru-cost-explorer)
 

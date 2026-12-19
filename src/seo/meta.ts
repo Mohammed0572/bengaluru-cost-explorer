@@ -17,7 +17,7 @@ export interface ResolvedPageSeo extends PageSeoConfig {
 }
 
 export const SITE_ORIGIN = "https://costinbengaluru.netlify.app";
-export const OG_IMAGE_ASSET_PATH = "assets/New-costoflivingbenagluru.png";
+export const OG_IMAGE_ASSET_PATH = "assets/dashboard-preview.png";
 
 export const SEO_META_START = "<!-- SEO_META_START -->";
 export const SEO_META_END = "<!-- SEO_META_END -->";
