@@ -18,7 +18,7 @@
 ![Kaggle](https://img.shields.io/badge/Kaggle-20BEFF?style=flat&logo=kaggle&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat)
 
-An interactive, data-driven web application for exploring the cost of living trends across Bengaluru, Karnataka. The project utilizes a React dashboard and Express API to analyze crowdsourced-style cost data alongside local datasets. It features neighborhood filters, a lifestyle calculator, restaurant search, and real-estate browsing to calculate lifestyle correlations and provide actionable insights for residents and students.
+An interactive web application for exploring neighborhood-level cost of living across Bengaluru, Karnataka. Built with React, Leaflet, Recharts, and Supabase, it combines open rental index snapshots, restaurant and property datasets, BBMP ward boundaries, Namma Metro corridors, and anonymous crowdsourced prices.
 
 ![Screenshot](assets/dashboard-preview.png)
 
@@ -26,120 +26,137 @@ Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer](https://mo
 
 ## Tech Stack
 
-- React 19 + TypeScript
-- Vite
+- React 19 + TypeScript + Vite
 - Tailwind CSS v4 + shadcn/ui components
-- React Router
-- Recharts
-- Express API server
-- Supabase client integration for contributed cost items
+- React Router + TanStack Query
+- Recharts (trends and category breakdowns)
+- Leaflet / React Leaflet (rent map, BBMP wards, Namma Metro, listing pins)
+- Supabase PostgreSQL + Row Level Security (with offline fallback data)
+- Express (`server/server.mjs`) for local proxy/fallback API and Docker serving
 
 ## Features
 
-- Dashboard with cost summaries, category charts, and recent contributions
-- Neighborhood filtering for cost data
-- Restaurant explorer backed by the local Zomato dataset
-- Real-estate explorer backed by the local house prices dataset
-- Lifestyle calculator for estimating monthly expenses
-- Analytics and area comparison pages
+- **Dashboard (`/`):** Neighborhood selector, item/category search, separate 1BHK and 2BHK monthly rent summaries, configuration-separated category bars, recent prices with provenance badges (`source`, `observed_at`, `IQR p25–p75`, `sample_size`, thin-sample `n < 5` flags), and a crowdsourced submission form with neighborhood autocomplete.
+- **Rent Map & Affordability Finder (`/explore`):** Filter neighborhoods by housing type (`1RK`–`4BHK`, `PG`), monthly budget slider, essentials inclusion, and thin-sample visibility. Includes lazy-loaded **BBMP 243-ward boundaries** and **Namma Metro corridors & stations** overlays, with nearest-station straight-line distance in popups and rankings.
+- **Cost Trends (`/analytics`):** Historical price charts grouped by observation date (`observed_at`, falling back to `created_at` only for undated rows) with **Monthly / Daily** toggles and IQR + sample-size tooltips.
+- **Area Battle (`/area-battle`):** URL-shareable (`?a=&b=`) head-to-head comparison splitting housing by configuration (`1RK`, `1BHK`, `2BHK`, `3BHK`, `4BHK`, `PG`), plus a sortable citywide leaderboard.
+- **Lifestyle Calculator (`/lifestyle`):** Persona presets (`Student / PG`, `Fresher / 1BHK`, `Couple / 2BHK`, `Family / 3BHK`), optional monthly take-home income (rent-to-income % and estimated savings), local vs. fallback confidence notes, URL-synced state, clipboard summary, and CSV export.
+- **Restaurants (`/restaurants`):** Paginated list and map views with neighborhood, cuisine, minimum rating, max cost for two, and sort controls.
+- **Real Estate (`/real-estate`):** Paginated list and map views with BHK, property type, max price, and `₹/sq ft` sort controls, plus a client-side median/IQR quick price estimator.
 
 ## Project Structure
 
 ```text
 src/                  React app source
-src/components/       Shared UI and dashboard components
-src/pages/            Route-level pages
-src/integrations/     Supabase client and generated types
-server/               Express API endpoints
-public/               Static public assets
+src/components/       Shared UI, layout, map, and dashboard components
+src/pages/            Route-level pages (/, /explore, /analytics, /area-battle, /lifestyle, /restaurants, /real-estate, /about)
+src/lib/              Price stats, latest-snapshot deduplication, affordability, geo, area aliases, and market data helpers
+src/integrations/     Supabase client and database types
+scripts/              CSV -> idempotent SQL import pipeline (import-cost-items.mjs)
+server/               Express fallback API and static server (server.mjs)
+public/data/          Simplified static GeoJSON overlays (bbmp-wards.geojson, namma-metro.geojson)
+supabase/             Schema, migrations, queries, seed, and import docs/template
+tests/                Node unit tests for prices, affordability, importer, geo, and market data
 docs/                 Architecture, deployment, and API documentation
-supabase/             Supabase project files and migrations
 ```
 
-See [docs/README.md](docs/README.md) for detailed architecture, deployment, and API documentation.
+See [docs/README.md](docs/README.md) for architecture, deployment, and API details, and [supabase/imports/README.md](supabase/imports/README.md) for dataset import instructions.
 
 ## System Architecture
 
 ![System Architecture](assets/Cost%20of%20Living%20in%20Bengaluru%20%E2%80%94%20System%20Architecture.png)
 
-### Visualization Strategy
+### Data & Statistical Design
 
-- **Recharts (React):** Used for dynamic, interactive visualizations on the frontend dashboard where users can filter by neighborhood and explore the data.
+- **Latest snapshots vs. history:** `Analytics` uses all dated rows ordered by `observed_at`, while current estimates (`Dashboard`, `Area Battle`, `Rent Map`, `Lifestyle Calculator`) deduplicate dated snapshots by `(area, category, item, unit, source)` so repeated imports do not skew current prices.
+- **Median/IQR fidelity:** `median_price`, `p25_price`, and `p75_price` are stored separately from `avg_price`, `min_price`, and `max_price`. Housing configurations (`1RK`, `1BHK`, `2BHK`, `3BHK`, `4BHK`, `PG`) are never combined into a single average.
+- **Crowdsourced RLS guard:** Public inserts into `cost_items` are restricted by Row Level Security to `source = 'crowdsourced'` without snapshot metadata (`observed_at`, `sample_size`, `median_price`, `p25_price`, `p75_price` must be `NULL`).
 
 ## Environment Variables
 
-Copy `.env.example` to `.env` and fill in local values:
+Copy `.env.example` to `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-Required variables:
+Frontend Supabase variables (optional; the app falls back to sample/offline data if omitted):
 
 ```text
-NODE_ENV=development
-FRONTEND_URL=http://localhost:8080
-VITE_API_URL=http://localhost:3001/api
-PORT=3001
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+Optional server variables for `server/server.mjs`:
+
+```text
+PORT=3001
+FRONTEND_URL=http://localhost:8080
 ```
 
 ## How to Run
 
 ### 1. Database Setup (Supabase)
 
-Ensure your `.env` is configured, then push the committed database migrations to your Supabase instance to set up the schema:
+Push migrations in timestamp order (or apply them manually via the Supabase SQL Editor):
 
 ```bash
 supabase db push
 ```
 
-### 2. Web Application (Node.js)
+See [supabase/migrations/](supabase/migrations/) for the full ordered migration chain (base schema, listing coordinates, Kaggle imports, provenance/IQR/RLS hardening, RentWise snapshots, and seed deduplication).
 
-Install JavaScript dependencies for both the frontend and the Express backend:
+### 2. Web Application
 
 ```bash
 pnpm install
-```
-
-Run the frontend and API server concurrently:
-
-```bash
 pnpm run dev
 ```
 
-The Vite app runs on `http://localhost:8080` and proxies `/api/*` requests to the Express server running on `http://localhost:3001`.
+Vite runs on `http://localhost:8080` and proxies `/api/*` to `server/server.mjs` on `http://localhost:3001`.
+
+### 3. Import Price Snapshots from CSV
+
+Validate and convert a CSV (e.g., RentWise asking-rent exports or tariff tables) into an idempotent SQL migration:
+
+```bash
+# Validate the starter template
+pnpm import:cost-items supabase/imports/cost_items_template.csv --dry-run
+
+# Generate idempotent SQL
+pnpm import:cost-items path/to/data.csv \
+  --source "Source Name (License)" \
+  --price-type asking \
+  --out supabase/migrations/YYYYMMDDHHMMSS_import_source.sql
+```
+
+See [supabase/imports/README.md](supabase/imports/README.md) for accepted column aliases and flags.
+
+### 4. Tests, Lint & Build
+
+```bash
+pnpm test
+pnpm exec tsc -p tsconfig.app.json --noEmit
+pnpm lint
+pnpm build
+```
 
 ## API Endpoints
 
-The Express backend provides the following endpoints:
+When Supabase is not configured, `server/server.mjs` provides fallback endpoints:
 
-- `GET /api/restaurants`
-  - **Description**: Returns a paginated list of restaurant data.
-  - **Query Parameters**:
-    - `area` (optional): Filter restaurants by location.
-    - `limit` (optional): Number of items per page (default: 50).
-    - `page` (optional): Page number (default: 1).
+- `GET /api/restaurants` — query params: `area`, `limit` (default `50`), `page` (default `1`)
+- `GET /api/real-estate` — query params: `area`, `limit` (default `50`), `page` (default `1`)
 
-- `GET /api/real-estate`
-  - **Description**: Returns a paginated list of real-estate properties.
-  - **Query Parameters**:
-    - `area` (optional): Filter properties by location.
-    - `limit` (optional): Number of items per page (default: 50).
-    - `page` (optional): Page number (default: 1).
+## Data Sets and Attribution
 
-## Data Sets and Sources
-
-This is where we got the data sets and sources:
-
-- [99acres Bengaluru Dataset](https://www.kaggle.com/datasets/rohan2662/99acres-bengaluru-dataset)
-- [House Prices Bangalore 2025](https://www.kaggle.com/datasets/sydsxdiq/house-prices-bangalore2025?hl=en-US)
-- [Zomato Bangalore Dataset](https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset?hl=en-US)
-- [Cost of Living in Bangalore](https://www.numbeo.com/cost-of-living/in/Bangalore?hl=en-US)
-- [OpenCity Data](https://data.opencity.in/?hl=en-US)
+- **Source: [RentWise Bangalore Rent Index](https://rentwise.devshipit.com)** (`CC BY 4.0`) — median, p25, and p75 asking rents with active listing counts and daily history snapshots (`rent-index.csv`, `rent-history.csv`).
+- **[Zomato Bangalore Dataset](https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset) by absin7** (`CC0`) — deduplicated restaurant ratings, cuisines, and cost for two.
+- **[99acres Bengaluru Dataset](https://www.kaggle.com/datasets/rohan2662/99acres-bengaluru-dataset) by rohan2662** (`GPL-2.0`) — residential property asking prices.
+- **[House Prices Bangalore 2025](https://www.kaggle.com/datasets/sydsxdiq/house-prices-bangalore2025) by sydsxdiq** (`CC BY-SA 4.0`) — residential property listings.
+- **[Data{Meet} BBMP Ward Boundaries](https://github.com/datameet/Municipal_Spatial_Data/tree/master/Bangalore)** (2022 delimitation, KSRSAC, `CC BY-SA 2.5 India`) — 243 simplified Bengaluru ward polygons.
+- **[Namma Metro Lines & Stations](https://github.com/geohacker/namma-metro)** (`MIT License`) — BMRCL corridor and station coordinates (includes dashed planned/under-construction Pink and Blue corridors).
+- **Community contributions** — anonymous crowdsourced everyday prices submitted via the dashboard form.
 
 ## Team Members
 
@@ -152,7 +169,7 @@ This is where we got the data sets and sources:
 
 ## Contribution
 
-This was a collaborative academic project. If you wish to improve the data or add new parameters (e.g., Inflation rates), feel free to fork the repo and submit a Pull Request!
+This is a collaborative academic project. To improve datasets, fix area mappings, or add features, fork the repo and open a Pull Request.
 
 <div align="center">
   &copy; 2025 K.S. School of Engineering and Management Group Project
