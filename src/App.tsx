@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { DashboardLayout } from "./components/layout/DashboardLayout";
+import { LanguageProvider } from "./lib/i18n";
 import NotFound from "./pages/NotFound";
 
 const Index = lazy(() => import("./pages/Index"));
@@ -21,28 +22,30 @@ const RealEstate = lazy(() => import("./pages/RealEstate"));
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <Toaster />
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <Routes>
-        <Route element={<DashboardLayout />}>
-          <Route path="/" element={<Index />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/area-battle" element={<AreaBattle />} />
-          <Route path="/explore" element={<ExploreMap />} />
-          <Route path="/lifestyle" element={<LifestyleCalculator />} />
-          <Route path="/restaurants" element={<Restaurants />} />
-          <Route path="/real-estate" element={<RealEstate />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/terms" element={<TermsAndConditions />} />
-          <Route path="/cookies" element={<CookiePolicy />} />
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
-  </QueryClientProvider>
+  <LanguageProvider>
+    <QueryClientProvider client={queryClient}>
+      <Toaster />
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <Routes>
+          <Route element={<DashboardLayout />}>
+            <Route path="/" element={<Index />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/area-battle" element={<AreaBattle />} />
+            <Route path="/explore" element={<ExploreMap />} />
+            <Route path="/lifestyle" element={<LifestyleCalculator />} />
+            <Route path="/restaurants" element={<Restaurants />} />
+            <Route path="/real-estate" element={<RealEstate />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsAndConditions />} />
+            <Route path="/cookies" element={<CookiePolicy />} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  </LanguageProvider>
 );
 
 export default App;

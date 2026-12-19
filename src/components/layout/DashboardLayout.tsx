@@ -1,22 +1,20 @@
 import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
-import { Sidebar } from "./Sidebar";
+import { useLanguage } from "@/lib/i18n-context";
 import { Topbar } from "./Topbar";
 import { Footer } from "./Footer";
 
-export const DashboardLayout = () => (
-  <div className="min-h-screen bg-background text-foreground flex">
-    <Sidebar className="hidden md:flex" />
-    <div className="flex-1 flex flex-col min-w-0">
+export const DashboardLayout = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Topbar />
-      <div className="flex-1 flex flex-col">
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 lg:p-8">
-          <Suspense fallback={<p role="status" className="py-12 text-center text-sm text-muted-foreground">Loading page…</p>}>
-            <Outlet />
-          </Suspense>
-        </main>
-        <Footer />
-      </div>
+      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 lg:p-8">
+        <Suspense fallback={<p role="status" className="py-12 text-center text-sm text-muted-foreground">{t("loadingPage")}</p>}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
     </div>
-  </div>
-);
+  );
+};
