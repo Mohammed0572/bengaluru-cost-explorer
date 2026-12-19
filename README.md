@@ -13,7 +13,7 @@ An interactive, data-driven web application for exploring the cost of living tre
 
 ![Screenshot](assets/dashboard-preview.png)
 
-Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer/](https://mohammed0572.github.io/bengaluru-cost-explorer)
+Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer](https://mohammed0572.github.io/bengaluru-cost-explorer)
 
 ## Tech Stack
 
@@ -137,6 +137,7 @@ This is where we got the data sets and sources:
 - **[Syed](https://github.com/Mohammed0572)** - 1KG23CB052 (Data Collection & Research)
 - **[Rohith R.](https://github.com/Rohithgaloth)** - 1KG23CB044 (Documentation & Analysis)
 - **[Supreeth](https://github.com/supr1795)** - 1KG23CB051 (Visualization & Reporting)
+
 ## Contribution
 
 This was a collaborative academic project. If you wish to improve the data or add new parameters (e.g., Inflation rates), feel free to fork the repo and submit a Pull Request!
