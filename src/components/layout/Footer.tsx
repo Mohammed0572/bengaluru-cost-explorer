@@ -60,7 +60,7 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-2 md:col-span-7 lg:col-span-8 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7 md:flex md:flex-wrap md:justify-end md:gap-x-10 lg:col-span-8 lg:gap-x-14">
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Explore</h4>
             <ul className="space-y-3">

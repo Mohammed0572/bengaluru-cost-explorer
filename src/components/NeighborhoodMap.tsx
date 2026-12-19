@@ -3,6 +3,8 @@ import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
+import { BENGALURU_CENTER, coordinatesForArea } from "@/lib/areas";
+
 export interface MapListing {
   title: string;
   location: string;
@@ -10,27 +12,6 @@ export interface MapListing {
   detail: string;
   latitude?: number | null;
   longitude?: number | null;
-}
-
-const BENGALURU: [number, number] = [12.9716, 77.5946];
-
-const NEIGHBORHOOD_COORDINATES: Record<string, [number, number]> = {
-  indiranagar: [12.9784, 77.6408],
-  koramangala: [12.9352, 77.6245],
-  whitefield: [12.9698, 77.7500],
-  "hsr layout": [12.9116, 77.6389],
-  malleswaram: [13.0031, 77.5643],
-  jayanagar: [12.9250, 77.5938],
-  "mg road": [12.9756, 77.6066],
-  "jp nagar": [12.9077, 77.5857],
-  "electronic city": [12.8399, 77.6770],
-  brookfield: [12.9698, 77.7161],
-};
-
-function coordinatesFor(location: string): [number, number] {
-  const normalized = location.trim().toLowerCase();
-  const match = Object.keys(NEIGHBORHOOD_COORDINATES).find((area) => normalized.includes(area));
-  return match ? NEIGHBORHOOD_COORDINATES[match] : BENGALURU;
 }
 
 const markerIcon = (count: number) => L.divIcon({
@@ -57,7 +38,7 @@ export default function NeighborhoodMap({ listings }: { listings: MapListing[] }
       const hasCoordinates = Number.isFinite(listing.latitude) && Number.isFinite(listing.longitude);
       const position: [number, number] = hasCoordinates
         ? [listing.latitude!, listing.longitude!]
-        : coordinatesFor(listing.location);
+        : coordinatesForArea(listing.location);
       const key = hasCoordinates
         ? `coordinates:${position[0].toFixed(4)}:${position[1].toFixed(4)}`
         : `neighborhood:${listing.location.trim().toLowerCase()}`;
@@ -71,7 +52,7 @@ export default function NeighborhoodMap({ listings }: { listings: MapListing[] }
   return (
     <div className="overflow-hidden rounded-xl border">
       <MapContainer
-        center={BENGALURU}
+        center={BENGALURU_CENTER}
         zoom={11}
         scrollWheelZoom
         className="h-[420px] w-full bg-muted sm:h-[520px]"

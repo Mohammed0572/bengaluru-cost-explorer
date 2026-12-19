@@ -96,3 +96,23 @@ test('repairMojibake decodes multi-encoded UTF-8 strings without altering clean 
   assert.equal(row.name, 'Santé Spa Cuisine');
   assert.equal(row.address, 'Sarjapur – Marathahalli');
 });
+
+test('fallback property and restaurant filters support BHK, price/sq ft sort, rating, cuisine, and cost', async () => {
+  const { fetchProperties, fetchRestaurants } = loadMarketData();
+
+  const bhk2 = await fetchProperties('', 20, 1, { bhk: 2, sortBy: 'psf_asc' });
+  assert.ok(bhk2.length > 0);
+  assert.ok(bhk2.every((p) => p.bhk === 2));
+  for (let i = 1; i < bhk2.length; i += 1) {
+    assert.ok(bhk2[i - 1].price / bhk2[i - 1].area <= bhk2[i].price / bhk2[i].area);
+  }
+
+  const southIndian = await fetchRestaurants('', 20, 1, {
+    cuisine: 'south indian',
+    minRating: 4.4,
+    maxCost: 300,
+    sortBy: 'cost_asc',
+  });
+  assert.equal(southIndian.length, 1);
+  assert.equal(southIndian[0].name, 'CTR Shri Sagar');
+});

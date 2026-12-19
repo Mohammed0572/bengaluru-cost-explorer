@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, PieChart, Info, Mail, Swords, SlidersHorizontal, Utensils, Building } from "lucide-react";
+import { Home, PieChart, Info, Mail, Swords, SlidersHorizontal, Utensils, Building, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Sidebar = ({ className, onNavigate }: { className?: string; onNavigate?: () => void }) => {
@@ -8,6 +8,7 @@ export const Sidebar = ({ className, onNavigate }: { className?: string; onNavig
   const navItems = [
     { name: "Dashboard", path: "/", icon: Home },
     { name: "Analytics", path: "/analytics", icon: PieChart },
+    { name: "Rent map", path: "/explore", icon: MapPin },
     { name: "Area Battle", path: "/area-battle", icon: Swords },
     { name: "Restaurants", path: "/restaurants", icon: Utensils },
     { name: "Real estate", path: "/real-estate", icon: Building },

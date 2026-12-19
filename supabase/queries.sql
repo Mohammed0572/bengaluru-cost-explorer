@@ -143,3 +143,38 @@ FROM public.cost_items
 WHERE source = 'crowdsourced'
 ORDER BY created_at DESC
 LIMIT 20;
+
+-- ------------------------------------------------------------------------------
+-- 9. DISCOVER LOCALITIES MISSING FROM cost_items
+-- ------------------------------------------------------------------------------
+SELECT location AS area
+FROM (
+  SELECT location FROM public.restaurants
+  UNION
+  SELECT location FROM public.real_estate
+) AS locations
+WHERE location IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.cost_items
+    WHERE LOWER(BTRIM(area)) = LOWER(BTRIM(location))
+  )
+ORDER BY location;
+
+-- ------------------------------------------------------------------------------
+-- 10. BASELINE DINING MEDIAN (COST FOR TWO) BY LOCALITY FROM restaurants
+-- ------------------------------------------------------------------------------
+-- Useful for exporting baseline restaurant meal medians into cost_items via CSV.
+SELECT
+  BTRIM(location) AS area,
+  COUNT(*) AS sample_size,
+  MIN(cost_for_two) AS min_price,
+  MAX(cost_for_two) AS max_price,
+  ROUND(AVG(cost_for_two), 2) AS avg_price,
+  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY cost_for_two) AS median_price
+FROM public.restaurants
+WHERE location IS NOT NULL
+  AND cost_for_two > 0
+GROUP BY BTRIM(location)
+HAVING COUNT(*) >= 10
+ORDER BY sample_size DESC, area;

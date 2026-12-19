@@ -19,9 +19,15 @@ export type Database = {
           id: string
           category: string
           item: string
-          min_price: number
-          max_price: number
-          avg_price: number
+          min_price: number | null
+          max_price: number | null
+          avg_price: number | null
+          median_price: number | null
+          p25_price: number | null
+          p75_price: number | null
+          sample_size: number | null
+          observed_at: string | null
+          price_type: string | null
           unit: string
           area: string
           source: string
@@ -31,9 +37,15 @@ export type Database = {
           id?: string
           category: string
           item: string
-          min_price?: number
-          max_price?: number
-          avg_price?: number
+          min_price?: number | null
+          max_price?: number | null
+          avg_price?: number | null
+          median_price?: number | null
+          p25_price?: number | null
+          p75_price?: number | null
+          sample_size?: number | null
+          observed_at?: string | null
+          price_type?: string | null
           unit?: string
           area?: string
           source?: string
@@ -43,9 +55,15 @@ export type Database = {
           id?: string
           category?: string
           item?: string
-          min_price?: number
-          max_price?: number
-          avg_price?: number
+          min_price?: number | null
+          max_price?: number | null
+          avg_price?: number | null
+          median_price?: number | null
+          p25_price?: number | null
+          p75_price?: number | null
+          sample_size?: number | null
+          observed_at?: string | null
+          price_type?: string | null
           unit?: string
           area?: string
           source?: string

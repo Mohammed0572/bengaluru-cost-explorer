@@ -14,6 +14,7 @@ const TermsAndConditions = lazy(() => import("./pages/TermsAndConditions"));
 const CookiePolicy = lazy(() => import("./pages/CookiePolicy"));
 const AreaBattle = lazy(() => import("./pages/AreaBattle"));
 const LifestyleCalculator = lazy(() => import("./pages/LifestyleCalculator"));
+const ExploreMap = lazy(() => import("./pages/ExploreMap"));
 const Restaurants = lazy(() => import("./pages/Restaurants"));
 const RealEstate = lazy(() => import("./pages/RealEstate"));
 
@@ -28,6 +29,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/area-battle" element={<AreaBattle />} />
+          <Route path="/explore" element={<ExploreMap />} />
           <Route path="/lifestyle" element={<LifestyleCalculator />} />
           <Route path="/restaurants" element={<Restaurants />} />
           <Route path="/real-estate" element={<RealEstate />} />

@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Loader2, Star, MapPin, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { fetchAllRestaurants, fetchRestaurants, type RestaurantListing } from "@/lib/market-data";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchAllRestaurants, fetchRestaurants, type RestaurantFilters, type RestaurantListing } from "@/lib/market-data";
 import { formatInr } from "@/lib/prices";
 import { LazyNeighborhoodMap } from "@/components/LazyNeighborhoodMap";
 
@@ -15,12 +16,28 @@ export default function Restaurants() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [committedSearch, setCommittedSearch] = useState("");
+  const [cuisine, setCuisine] = useState("");
+  const [committedCuisine, setCommittedCuisine] = useState("");
+  const [minRating, setMinRating] = useState("all");
+  const [maxCost, setMaxCost] = useState("all");
+  const [sortBy, setSortBy] = useState<NonNullable<RestaurantFilters["sortBy"]>>("rating_desc");
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
   const [mapRestaurants, setMapRestaurants] = useState<Restaurant[]>([]);
-  const [loadedMapSearch, setLoadedMapSearch] = useState<string | null>(null);
-  const mapLoading = view === "map" && loadedMapSearch !== committedSearch;
+  const [loadedMapKey, setLoadedMapKey] = useState<string | null>(null);
+
+  const filters = useMemo<RestaurantFilters>(
+    () => ({
+      cuisine: committedCuisine,
+      minRating: minRating === "all" ? null : Number(minRating),
+      maxCost: maxCost === "all" ? null : Number(maxCost),
+      sortBy,
+    }),
+    [committedCuisine, maxCost, minRating, sortBy],
+  );
+  const filterKey = JSON.stringify([committedSearch, filters]);
+  const mapLoading = view === "map" && loadedMapKey !== filterKey;
 
   useEffect(() => {
     let active = true;
@@ -29,11 +46,9 @@ export default function Restaurants() {
       setLoading(true);
       setError("");
       try {
-        // Keep the request size equal to the displayed page size so no rows
-        // are discarded between pages. Probe the next page separately.
-        const data = await fetchRestaurants(committedSearch, PAGE_SIZE, page);
+        const data = await fetchRestaurants(committedSearch, PAGE_SIZE, page, filters);
         const nextPage = data.length === PAGE_SIZE
-          ? await fetchRestaurants(committedSearch, PAGE_SIZE, page + 1)
+          ? await fetchRestaurants(committedSearch, PAGE_SIZE, page + 1, filters)
           : [];
 
         if (active) {
@@ -53,20 +68,21 @@ export default function Restaurants() {
 
     loadRestaurants();
     return () => { active = false; };
-  }, [committedSearch, page]);
+  }, [committedSearch, filters, page]);
 
   useEffect(() => {
     if (view !== "map") return;
     let active = true;
-    fetchAllRestaurants(committedSearch)
+    fetchAllRestaurants(committedSearch, filters)
       .then((data) => { if (active) setMapRestaurants(data); })
       .catch((err) => { if (active) console.error("Failed to load map restaurants", err); })
-      .finally(() => { if (active) setLoadedMapSearch(committedSearch); });
+      .finally(() => { if (active) setLoadedMapKey(filterKey); });
     return () => { active = false; };
-  }, [committedSearch, view]);
+  }, [committedSearch, filterKey, filters, view]);
 
   const handleSearch = () => {
     setCommittedSearch(search.trim());
+    setCommittedCuisine(cuisine.trim());
     setPage(1);
   };
 
@@ -84,30 +100,81 @@ export default function Restaurants() {
         </p>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex w-full items-center gap-2 sm:max-w-sm">
-          <Input
-            type="search" aria-label="Search by neighborhood" placeholder="Search by neighborhood"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              if (!event.target.value) {
-                setCommittedSearch("");
-                setPage(1);
-              }
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            className="min-w-0"
-          />
-          <Button onClick={handleSearch}>Search</Button>
+      <div className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:max-w-xl sm:flex-nowrap">
+            <Input
+              type="search"
+              aria-label="Search by neighborhood"
+              placeholder="Neighborhood (e.g. BTM)"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (!event.target.value) {
+                  setCommittedSearch("");
+                  setPage(1);
+                }
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              className="min-w-0"
+            />
+            <Input
+              type="search"
+              aria-label="Filter by cuisine"
+              placeholder="Cuisine (e.g. South Indian)"
+              value={cuisine}
+              onChange={(event) => {
+                setCuisine(event.target.value);
+                if (!event.target.value) {
+                  setCommittedCuisine("");
+                  setPage(1);
+                }
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              className="min-w-0"
+            />
+            <Button onClick={handleSearch}>Search</Button>
+          </div>
+          <div className="flex gap-2" role="group" aria-label="Restaurant view">
+            <Button variant={view === "list" ? "secondary" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
+              <List className="h-4 w-4" /> List
+            </Button>
+            <Button variant={view === "map" ? "secondary" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
+              <Map className="h-4 w-4" /> Map
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2" role="group" aria-label="Restaurant view">
-          <Button variant={view === "list" ? "secondary" : "outline"} aria-pressed={view === "list"} onClick={() => setView("list")}>
-            <List className="h-4 w-4" /> List
-          </Button>
-          <Button variant={view === "map" ? "secondary" : "outline"} aria-pressed={view === "map"} onClick={() => setView("map")}>
-            <Map className="h-4 w-4" /> Map
-          </Button>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Select value={minRating} onValueChange={(v) => { setMinRating(v); setPage(1); }}>
+            <SelectTrigger aria-label="Minimum rating"><SelectValue placeholder="Min rating" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any rating</SelectItem>
+              <SelectItem value="3.5">3.5+ stars</SelectItem>
+              <SelectItem value="4.0">4.0+ stars</SelectItem>
+              <SelectItem value="4.5">4.5+ stars</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={maxCost} onValueChange={(v) => { setMaxCost(v); setPage(1); }}>
+            <SelectTrigger aria-label="Max cost for two"><SelectValue placeholder="Cost for two" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any budget</SelectItem>
+              <SelectItem value="300">Up to ₹300 for two</SelectItem>
+              <SelectItem value="600">Up to ₹600 for two</SelectItem>
+              <SelectItem value="1000">Up to ₹1,000 for two</SelectItem>
+              <SelectItem value="2000">Up to ₹2,000 for two</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={sortBy} onValueChange={(v) => { setSortBy(v as NonNullable<RestaurantFilters["sortBy"]>); setPage(1); }}>
+            <SelectTrigger aria-label="Sort restaurants"><SelectValue placeholder="Sort" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="rating_desc">Highest rated</SelectItem>
+              <SelectItem value="votes_desc">Most voted</SelectItem>
+              <SelectItem value="cost_asc">Cost: Low to high</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -141,7 +208,10 @@ export default function Restaurants() {
                   <Star aria-label="rating" className="size-4" />
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground line-clamp-1 mb-4">{rest.cuisines}</p>
+              <p className="text-sm text-muted-foreground line-clamp-1 mb-1">{rest.cuisines}</p>
+              <p className="text-xs text-muted-foreground mb-4">
+                {[rest.rest_type, rest.votes > 0 ? `${rest.votes.toLocaleString("en-IN")} votes` : null].filter(Boolean).join(" · ")}
+              </p>
 
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -158,7 +228,7 @@ export default function Restaurants() {
           ))}
           {restaurants.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground">
-              No restaurants found in this area
+              No restaurants found matching these filters
             </div>
           )}
         </div>
@@ -175,7 +245,7 @@ export default function Restaurants() {
           <nav aria-label="Restaurant pagination" className="flex justify-center items-center gap-4">
             <Button
               variant="outline"
-              onClick={() => setPage(p => Math.max(1, p - 1))}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
             >
               Previous
@@ -183,7 +253,7 @@ export default function Restaurants() {
             <span aria-current="page" className="text-sm font-medium">Page {page}</span>
             <Button
               variant="outline"
-              onClick={() => setPage(p => p + 1)}
+              onClick={() => setPage((p) => p + 1)}
               disabled={!hasNextPage}
             >
               Next

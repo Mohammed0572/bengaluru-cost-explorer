@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCostData } from "@/hooks/use-cost-data";
-import { formatInr, neighborhoods, budgetPrice } from "@/lib/prices";
-import { Loader2, Copy, Utensils, Car, Dumbbell, Film } from "lucide-react";
+import { latestCostSnapshots } from "@/lib/affordability";
+import { formatInr, neighborhoods, budgetPrice, priceUnit } from "@/lib/prices";
+import { Loader2, Copy, Download, Utensils, Car, Dumbbell, Film } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -12,19 +15,70 @@ import { useToast } from "@/hooks/use-toast";
 const HOUSING_OPTIONS = ["PG Accommodation", "1BHK Rent", "2BHK Rent", "3BHK Rent"];
 const COLORS = ["#f59e0b", "#d9c8ad", "#a99d8e", "#80776c", "#5f5952"];
 
+const PRESETS = [
+  { id: "student", label: "Student / PG", housing: "PG Accommodation", eatingOut: 1, transport: 0, fitness: 0, entertainment: 1 },
+  { id: "fresher", label: "Fresher / 1BHK", housing: "1BHK Rent", eatingOut: 2, transport: 1, fitness: 1, entertainment: 1 },
+  { id: "couple", label: "Couple / 2BHK", housing: "2BHK Rent", eatingOut: 2, transport: 2, fitness: 1, entertainment: 2 },
+  { id: "family", label: "Family / 3BHK", housing: "3BHK Rent", eatingOut: 1, transport: 3, fitness: 2, entertainment: 1 },
+] as const;
+
 export default function LifestyleCalculator() {
   const { toast } = useToast();
-  const { items: data, sample, loading } = useCostData();
+  const { items: rawItems, sample, loading } = useCostData();
+  const data = useMemo(() => latestCostSnapshots(rawItems), [rawItems]);
+  const [searchParams, setSearchParams] = useSearchParams();
   const uniqueAreas = neighborhoods(data);
-  const [selection, setArea] = useState("");
-  const area = uniqueAreas.includes(selection) ? selection : uniqueAreas[0] ?? "All Areas";
-  const [housing, setHousing] = useState<string>("1BHK Rent");
+
+  const paramArea = searchParams.get("area") ?? "";
+  const paramHousing = searchParams.get("housing") ?? "";
+  const paramIncome = searchParams.get("income") ?? "";
+
+  const area = uniqueAreas.includes(paramArea) ? paramArea : uniqueAreas[0] ?? "All Areas";
+  const housing = HOUSING_OPTIONS.includes(paramHousing) ? paramHousing : "1BHK Rent";
+  const [incomeInput, setIncomeInput] = useState(paramIncome);
 
   // Dials
   const [eatingOut, setEatingOut] = useState<number>(2); // 0-4
   const [transport, setTransport] = useState<number>(1); // 0-3
   const [fitness, setFitness] = useState<number>(1); // 0-2
   const [entertainment, setEntertainment] = useState<number>(1); // 0-3
+
+  const updateParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value); else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const applyPreset = (preset: (typeof PRESETS)[number]) => {
+    updateParam("housing", preset.housing);
+    setEatingOut(preset.eatingOut);
+    setTransport(preset.transport);
+    setFitness(preset.fitness);
+    setEntertainment(preset.entertainment);
+  };
+
+  const rentConfidence = (() => {
+    const target = housing.toLowerCase().replace(/\s+/g, "").replace(/rent$/, "");
+    const local = data.filter(
+      (item) =>
+        item.area === area &&
+        item.category === "Housing" &&
+        priceUnit(item.unit) === "month" &&
+        item.item.toLowerCase().replace(/\s+/g, "").replace(/rent$/, "") === target,
+    );
+    if (local.length === 0) return { local: false, range: null, sampleSize: null, observedAt: null };
+    const preferred = [...local].sort((a, b) => (b.observed_at ?? "").localeCompare(a.observed_at ?? ""))[0];
+    const range =
+      preferred.min_price != null && preferred.max_price != null && preferred.min_price > 0 && preferred.max_price > preferred.min_price
+        ? `${formatInr(preferred.min_price)}–${formatInr(preferred.max_price)}`
+        : null;
+    return {
+      local: true,
+      range,
+      sampleSize: preferred.sample_size ?? null,
+      observedAt: preferred.observed_at ?? null,
+    };
+  })();
 
   if (loading) {
     return (
@@ -40,20 +94,20 @@ export default function LifestyleCalculator() {
 
   const baseRent = budgetPrice(data, area, "Housing", housing, "month");
   const utilities = getCost("Utilities", "Electricity") + getCost("Utilities", "Internet") + getCost("Utilities", "Water");
-  const totalHousing = (baseRent ?? 0) + (housing === "PG Accommodation" ? 0 : utilities); // PG usually includes utilities
+  const totalHousing = (baseRent ?? 0) + (housing === "PG Accommodation" ? 0 : utilities);
 
   // Food
   const groceries = getCost("Food", "Groceries");
   const diningMeal = getCost("Food", "Restaurant Meal", "meal", 300);
-  const diningCost = [0, 4, 8, 15, 30][eatingOut] * diningMeal; // meals per month
+  const diningCost = [0, 4, 8, 15, 30][eatingOut] * diningMeal;
   const totalFood = groceries + diningCost;
 
   // Transport
   let totalTransport: number;
-  if (transport === 0) totalTransport = getCost("Transportation", "Metro"); // Metro
-  else if (transport === 1) totalTransport = getCost("Transportation", "Auto", "ride") * 20; // Auto occasionally
-  else if (transport === 2) totalTransport = getCost("Transportation", "Ola/Uber", "ride") * 20; // Cab occasionally
-  else totalTransport = getCost("Transportation", "Petrol", "liter") * 40 + getCost("Transportation", "Bike"); // Own vehicle approx
+  if (transport === 0) totalTransport = getCost("Transportation", "Metro");
+  else if (transport === 1) totalTransport = getCost("Transportation", "Auto", "ride") * 20;
+  else if (transport === 2) totalTransport = getCost("Transportation", "Ola/Uber", "ride") * 20;
+  else totalTransport = getCost("Transportation", "Petrol", "liter") * 40 + getCost("Transportation", "Bike");
 
   // Fitness
   let totalFitness = 0;
@@ -79,106 +133,161 @@ export default function LifestyleCalculator() {
     { name: "Transport", value: Math.round(totalTransport) },
     { name: "Lifestyle & Fitness", value: Math.round(totalFitness + totalEnt) },
     { name: "Healthcare", value: Math.round(totalHealth) },
-  ].filter(item => item.value > 0);
+  ].filter((item) => item.value > 0);
 
   const totalCost = breakdown.reduce((acc, curr) => acc + curr.value, 0);
+  const income = Number(incomeInput) > 0 ? Number(incomeInput) : null;
+  const rentToIncome = income && baseRent != null ? Math.round((baseRent / income) * 100) : null;
+  const savings = income != null ? income - totalCost : null;
 
   const copySummary = () => {
-    const text = `Bengaluru budget · ${area}${sample ? " (sample prices)" : ""}\nEstimated monthly cost ${formatInr(totalCost)}${baseRent === null ? " (rent excluded)" : ""}\n\n` +
-      breakdown.map(b => `- ${b.name}: ${formatInr(b.value)}`).join('\n');
+    const text = `Bengaluru budget · ${area} · ${housing}${sample ? " (sample prices)" : ""}\nEstimated monthly cost ${formatInr(totalCost)}${baseRent === null ? " (rent excluded)" : ""}\n` +
+      (savings !== null ? `Estimated savings: ${formatInr(savings)} / month\n` : "") +
+      `\n` +
+      breakdown.map((b) => `- ${b.name}: ${formatInr(b.value)}`).join("\n");
     navigator.clipboard.writeText(text);
     toast({ title: "Copied", description: "Summary copied to clipboard" });
   };
 
+  const downloadCsv = () => {
+    const rows = [
+      ["area", "housing", "category", "monthly_inr"],
+      ...breakdown.map((b) => [area, housing, b.name, String(b.value)]),
+      [area, housing, "Total Estimated", String(totalCost)],
+    ];
+    if (income !== null) {
+      rows.push([area, housing, "Monthly Take-home", String(income)]);
+      rows.push([area, housing, "Estimated Savings", String(income - totalCost)]);
+    }
+    const csv = rows.map((r) => r.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bengaluru-budget-${area.toLowerCase().replace(/\s+/g, "-")}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-
       <div className="space-y-2">
         <p className="text-sm font-medium text-primary">Budget planning{sample && " · Sample prices"}</p>
         <h1 className="text-3xl font-medium tracking-tight">
           Build a Bengaluru budget
         </h1>
-        <p className="text-muted-foreground max-w-2xl">Estimate monthly spending on rent, meals, transport and leisure</p>
+        <p className="text-muted-foreground max-w-2xl">
+          Estimate monthly spending on rent, meals, transport, and leisure. Selections stay synced to the URL for easy sharing.
+        </p>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* LEFT COLUMN: Controls */}
-        <div className="space-y-8">
-          {/* Section 1: Area */}
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg font-medium">Neighborhood</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Select value={area} onValueChange={setArea}>
-                <SelectTrigger aria-label="Neighborhood" className="w-full">
-                  <SelectValue placeholder="Select neighborhood" />
-                </SelectTrigger>
-                <SelectContent>
-                  {!uniqueAreas.length && <SelectItem value="All Areas">All neighborhoods</SelectItem>}
-                  {uniqueAreas.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
+      <section className="flex flex-wrap items-center gap-2" aria-label="Lifestyle presets">
+        <span className="mr-1 text-xs font-medium text-muted-foreground">Presets:</span>
+        {PRESETS.map((preset) => (
+          <Button
+            key={preset.id}
+            type="button"
+            variant={housing === preset.housing ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => applyPreset(preset)}
+          >
+            {preset.label}
+          </Button>
+        ))}
+      </section>
 
-          {/* Section 2: Housing */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="space-y-8">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-medium">Neighborhood</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select value={area} onValueChange={(v) => updateParam("area", v)}>
+                  <SelectTrigger aria-label="Neighborhood" className="w-full">
+                    <SelectValue placeholder="Select neighborhood" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!uniqueAreas.length && <SelectItem value="All Areas">All neighborhoods</SelectItem>}
+                    {uniqueAreas.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-medium">Monthly income (optional)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  aria-label="Monthly take-home income in rupees"
+                  placeholder="e.g. 85000"
+                  value={incomeInput}
+                  onChange={(e) => {
+                    setIncomeInput(e.target.value);
+                    updateParam("income", e.target.value);
+                  }}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
           <div className="space-y-4">
-            <h3 className="text-lg font-medium flex items-center gap-2">Housing preference</h3>
+            <h3 className="text-lg font-medium">Housing preference</h3>
             <div className="grid grid-cols-2 gap-3">
-              {HOUSING_OPTIONS.map(opt => {
+              {HOUSING_OPTIONS.map((opt) => {
                 const cost = budgetPrice(data, area, "Housing", opt, "month");
                 const isSelected = housing === opt;
                 return (
                   <button
                     key={opt}
                     aria-pressed={isSelected}
-                    onClick={() => setHousing(opt)}
-                    className={`w-full rounded-lg border p-4 text-left transition-colors ${isSelected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50'}`}
+                    onClick={() => updateParam("housing", opt)}
+                    className={`w-full rounded-lg border p-4 text-left transition-colors ${isSelected ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}
                   >
                     <div className="font-medium">{opt}</div>
                     <div className="text-sm text-muted-foreground mt-1">{cost !== null ? `${formatInr(cost)} / month` : "No rent data"}</div>
                   </button>
-                )
+                );
               })}
             </div>
           </div>
 
-          {/* Section 3: Lifestyle Dials */}
           <div className="space-y-6">
-            <h3 className="text-lg font-medium flex items-center gap-2">Everyday choices</h3>
+            <h3 className="text-lg font-medium">Everyday choices</h3>
 
-            {/* Eating Out */}
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Utensils className="w-4 h-4"/> Dining out</span>
+                <span className="font-medium flex items-center gap-2"><Utensils className="w-4 h-4" /> Dining out</span>
                 <span className="text-muted-foreground">{["Cook at home", "Weekends only", "Twice a week", "Every other day", "Daily delivery"][eatingOut]}</span>
               </div>
               <Slider aria-label="Dining out" value={[eatingOut]} max={4} step={1} onValueChange={(v) => setEatingOut(v[0])} />
             </div>
 
-            {/* Transport */}
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Car className="w-4 h-4"/> Transport</span>
+                <span className="font-medium flex items-center gap-2"><Car className="w-4 h-4" /> Transport</span>
                 <span className="text-muted-foreground">{["Bus/Metro", "Occasional auto", "Regular cabs", "Own vehicle"][transport]}</span>
               </div>
               <Slider aria-label="Transport" value={[transport]} max={3} step={1} onValueChange={(v) => setTransport(v[0])} />
             </div>
 
-            {/* Fitness */}
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Dumbbell className="w-4 h-4"/> Fitness</span>
+                <span className="font-medium flex items-center gap-2"><Dumbbell className="w-4 h-4" /> Fitness</span>
                 <span className="text-muted-foreground">{["Home/Park", "Budget Gym", "Premium Club"][fitness]}</span>
               </div>
               <Slider aria-label="Fitness" value={[fitness]} max={2} step={1} onValueChange={(v) => setFitness(v[0])} />
             </div>
 
-            {/* Entertainment */}
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Film className="w-4 h-4"/> Entertainment</span>
+                <span className="font-medium flex items-center gap-2"><Film className="w-4 h-4" /> Entertainment</span>
                 <span className="text-muted-foreground">{["Homebody", "Movies", "Movies + Pubs", "Frequent nights out"][entertainment]}</span>
               </div>
               <Slider aria-label="Entertainment" value={[entertainment]} max={3} step={1} onValueChange={(v) => setEntertainment(v[0])} />
@@ -186,10 +295,8 @@ export default function LifestyleCalculator() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Results */}
         <div className="min-w-0 self-start lg:sticky lg:top-6">
           <Card>
-
             <CardHeader className="pb-2">
               <CardDescription>Estimated monthly cost</CardDescription>
               <CardTitle className="mt-2 text-4xl font-medium text-primary tabular-nums">
@@ -198,10 +305,34 @@ export default function LifestyleCalculator() {
             </CardHeader>
 
             <CardContent className="space-y-4 pt-2">
-              <p className="text-sm text-muted-foreground">
-                Estimates use local prices when available, then city prices or defaults. Missing costs are excluded.
+              <p className="text-xs text-muted-foreground">
+                {rentConfidence.local
+                  ? [
+                      `Using local ${area} ${housing} prices`,
+                      rentConfidence.range && `IQR ${rentConfidence.range}`,
+                      rentConfidence.sampleSize != null && `n=${rentConfidence.sampleSize}`,
+                      rentConfidence.observedAt && `as of ${rentConfidence.observedAt}`,
+                    ].filter(Boolean).join(" · ")
+                  : `No local ${housing} record in ${area} — falling back to citywide average where available.`}
               </p>
               {baseRent === null && <p className="text-sm text-primary">Rent excluded for this housing choice</p>}
+
+              {income !== null && (
+                <div className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Rent-to-income</p>
+                    <p className="mt-0.5 font-medium tabular-nums">
+                      {rentToIncome != null ? `${rentToIncome}%` : "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Est. monthly savings</p>
+                    <p className={`mt-0.5 font-medium tabular-nums ${savings != null && savings < 0 ? "text-red-400" : "text-emerald-400"}`}>
+                      {savings != null ? formatInr(savings) : "—"}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -226,8 +357,8 @@ export default function LifestyleCalculator() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))', borderRadius: '8px' }}
-                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", borderRadius: "8px" }}
+                      itemStyle={{ color: "hsl(var(--foreground))" }}
                       formatter={(value) => [`₹${Number(value ?? 0).toLocaleString("en-IN")}`, undefined]}
                     />
                   </PieChart>
@@ -246,13 +377,17 @@ export default function LifestyleCalculator() {
                 ))}
               </div>
 
-              <Button onClick={copySummary} className="h-11 w-full rounded-md">
-                <Copy className="w-4 h-4" /> Copy breakdown
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={copySummary} className="h-11 rounded-md">
+                  <Copy className="w-4 h-4" /> Copy breakdown
+                </Button>
+                <Button variant="outline" onClick={downloadCsv} className="h-11 rounded-md">
+                  <Download className="w-4 h-4" /> Export CSV
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
-
       </div>
     </div>
   );

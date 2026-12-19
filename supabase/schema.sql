@@ -35,13 +35,20 @@ CREATE TABLE IF NOT EXISTS public.cost_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   category TEXT NOT NULL,
   item TEXT NOT NULL,
-  min_price NUMERIC(12, 2) DEFAULT 0,
-  max_price NUMERIC(12, 2) DEFAULT 0,
-  avg_price NUMERIC(12, 2) DEFAULT 0,
+  min_price NUMERIC(12, 2),
+  max_price NUMERIC(12, 2),
+  avg_price NUMERIC(12, 2),
+  median_price NUMERIC(12, 2),
+  p25_price NUMERIC(12, 2),
+  p75_price NUMERIC(12, 2),
+  sample_size INTEGER CHECK (sample_size IS NULL OR sample_size > 0),
+  observed_at DATE,
+  price_type TEXT,
   unit TEXT DEFAULT '₹/month',
   area TEXT DEFAULT 'Bengaluru',
   source TEXT DEFAULT 'crowdsourced',
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  CONSTRAINT cost_items_price_present CHECK (avg_price IS NOT NULL OR median_price IS NOT NULL)
 );
 
 -- ==============================================================================
@@ -127,6 +134,18 @@ CREATE TABLE IF NOT EXISTS public.budgets (
 CREATE INDEX IF NOT EXISTS idx_cost_items_area ON public.cost_items (area);
 CREATE INDEX IF NOT EXISTS idx_cost_items_category ON public.cost_items (category);
 CREATE INDEX IF NOT EXISTS idx_cost_items_created_at ON public.cost_items (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_cost_items_observed_at ON public.cost_items (observed_at DESC) WHERE observed_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_cost_items_source ON public.cost_items (source);
+CREATE UNIQUE INDEX IF NOT EXISTS cost_items_snapshot_import_key
+  ON public.cost_items (
+    lower(btrim(area)),
+    lower(btrim(category)),
+    lower(btrim(item)),
+    lower(btrim(unit)),
+    lower(btrim(source)),
+    observed_at
+  )
+  WHERE observed_at IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_restaurants_location ON public.restaurants (location);
 CREATE INDEX IF NOT EXISTS idx_restaurants_rating ON public.restaurants (rating DESC);
@@ -239,7 +258,21 @@ CREATE POLICY "Public can view cost items"
 DROP POLICY IF EXISTS "Anyone can contribute cost items" ON public.cost_items;
 CREATE POLICY "Anyone can contribute cost items"
   ON public.cost_items FOR INSERT
-  WITH CHECK (true);
+  WITH CHECK (
+    source = 'crowdsourced'
+    AND observed_at IS NULL
+    AND sample_size IS NULL
+    AND median_price IS NULL
+    AND p25_price IS NULL
+    AND p75_price IS NULL
+    AND (price_type IS NULL OR price_type = 'crowdsourced')
+    AND avg_price IS NOT NULL
+    AND avg_price >= 0
+    AND length(btrim(category)) > 0
+    AND length(btrim(item)) > 0
+    AND length(btrim(unit)) > 0
+    AND length(btrim(area)) > 0
+  );
 
 -- ------------------------------------------------------------------------------
 -- Restaurants Policies: Public read-only

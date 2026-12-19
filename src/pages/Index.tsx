@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Loader2, Search } from "lucide-react";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { CostDistributionChart } from "@/components/dashboard/CostDistributionChart";
@@ -8,11 +9,15 @@ import { ContributeForm } from "@/components/ContributeForm";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useCostData } from "@/hooks/use-cost-data";
+import { latestCostSnapshots } from "@/lib/affordability";
 import { filterPrices, formatInr, housingAverages, neighborhoods } from "@/lib/prices";
 
 export default function Index() {
-  const { items, loading, sample, refetch } = useCostData();
-  const [selectedArea, setSelectedArea] = useState("All Areas");
+  const { items: rawItems, loading, sample, refetch } = useCostData();
+  const items = useMemo(() => latestCostSnapshots(rawItems), [rawItems]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlArea = searchParams.get("area") ?? "";
+  const [selectedArea, setSelectedArea] = useState(urlArea || "All Areas");
   const [search, setSearch] = useState("");
 
   if (loading) {
@@ -31,6 +36,11 @@ export default function Index() {
   const reset = () => {
     setSelectedArea("All Areas");
     setSearch("");
+    if (searchParams.has("area")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("area");
+      setSearchParams(next, { replace: true });
+    }
   };
 
   return (
@@ -62,10 +72,10 @@ export default function Index() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
         <CostDistributionChart items={filtered} />
-        <section className="rounded-xl border bg-card p-5 sm:p-6">
+        <section id="contribute" className="scroll-mt-20 rounded-xl border bg-card p-5 sm:p-6">
           <h2 className="text-lg font-medium">Contribute a price</h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">What did you pay in your neighborhood?</p>
-          <ContributeForm onDataAdded={refetch} />
+          <ContributeForm onDataAdded={refetch} defaultArea={urlArea || (area !== "All Areas" ? area : "")} />
         </section>
       </div>
 

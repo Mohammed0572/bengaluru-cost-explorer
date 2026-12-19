@@ -10,6 +10,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
+    "import:cost-items": "node scripts/import-cost-items.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

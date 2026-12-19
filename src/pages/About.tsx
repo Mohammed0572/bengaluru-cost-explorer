@@ -73,6 +73,46 @@ const About = () => {
           ))}
         </div>
       </section>
+
+      <section className="rounded-xl border bg-card p-6">
+        <div className="mb-4 max-w-2xl">
+          <h2 className="text-2xl font-medium tracking-tight">Data sources &amp; attribution</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Neighborhood figures combine open-license snapshots with community-submitted prices. Asking rents and historical listing snapshots may differ from negotiated leases or live quotes.
+          </p>
+        </div>
+        <ul className="divide-y text-sm">
+          <li className="py-3">
+            <span className="font-medium">Source: </span>
+            <a className="underline underline-offset-4 hover:text-primary" href="https://rentwise.devshipit.com" target="_blank" rel="noreferrer">
+              RentWise Bangalore Rent Index (rentwise.devshipit.com)
+            </a>
+            <span className="text-muted-foreground"> · CC BY 4.0 · Median, p25, and p75 asking rents with active listing counts</span>
+          </li>
+          <li className="py-3">
+            <a className="underline underline-offset-4 hover:text-primary" href="https://www.kaggle.com/datasets/absin7/zomato-bangalore-dataset" target="_blank" rel="noreferrer">
+              Zomato Bangalore Dataset by absin7
+            </a>
+            <span className="text-muted-foreground"> · CC0 · Restaurant ratings, cuisines, and cost for two</span>
+          </li>
+          <li className="py-3">
+            <a className="underline underline-offset-4 hover:text-primary" href="https://www.kaggle.com/datasets/rohan2662/99acres-bengaluru-dataset" target="_blank" rel="noreferrer">
+              99acres Bengaluru Dataset by rohan2662
+            </a>
+            <span className="text-muted-foreground"> · GPL-2.0 · Residential property asking prices</span>
+          </li>
+          <li className="py-3">
+            <a className="underline underline-offset-4 hover:text-primary" href="https://www.kaggle.com/datasets/sydsxdiq/house-prices-bangalore2025" target="_blank" rel="noreferrer">
+              House Prices Bangalore 2025 by sydsxdiq
+            </a>
+            <span className="text-muted-foreground"> · CC BY-SA 4.0 · Residential property listings</span>
+          </li>
+          <li className="py-3">
+            <span className="font-medium">Community contributions</span>
+            <span className="text-muted-foreground"> · Anonymous user-submitted everyday prices via the dashboard form</span>
+          </li>
+        </ul>
+      </section>
     </div>
   );
 };

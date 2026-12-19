@@ -24,6 +24,20 @@ export interface PropertyListing {
   longitude?: number | null;
 }
 
+export interface RestaurantFilters {
+  cuisine?: string;
+  minRating?: number | null;
+  maxCost?: number | null;
+  sortBy?: "rating_desc" | "votes_desc" | "cost_asc";
+}
+
+export interface PropertyFilters {
+  bhk?: number | null;
+  propertyType?: string;
+  maxPrice?: number | null;
+  sortBy?: "price_desc" | "price_asc" | "psf_asc";
+}
+
 export const fallbackRestaurants: RestaurantListing[] = [
   { name: "CTR Shri Sagar", address: "7th Cross Road, Malleswaram", location: "Malleswaram", rating: 4.6, votes: 12480, cost_for_two: 250, cuisines: "South Indian, Breakfast", rest_type: "Quick Bites" },
   { name: "Meghana Foods", address: "Koramangala 5th Block", location: "Koramangala", rating: 4.4, votes: 18930, cost_for_two: 700, cuisines: "Biryani, Andhra, North Indian", rest_type: "Casual Dining" },
@@ -189,6 +203,49 @@ const normalizeProperty = (p: {
   longitude: p.longitude == null ? null : Number(p.longitude),
 });
 
+function applyRestaurantFilters(items: RestaurantListing[], filters: RestaurantFilters = {}): RestaurantListing[] {
+  const cuisineQuery = filters.cuisine?.trim().toLowerCase() ?? "";
+  const filtered = items.filter((item) => {
+    if (cuisineQuery && !item.cuisines.toLowerCase().includes(cuisineQuery)) return false;
+    if (filters.minRating != null && (item.rating == null || item.rating < filters.minRating)) return false;
+    if (filters.maxCost != null && (item.cost_for_two <= 0 || item.cost_for_two > filters.maxCost)) return false;
+    return true;
+  });
+
+  const sortBy = filters.sortBy ?? "rating_desc";
+  return [...filtered].sort((a, b) => {
+    if (sortBy === "cost_asc") {
+      return (a.cost_for_two || Number.MAX_SAFE_INTEGER) - (b.cost_for_two || Number.MAX_SAFE_INTEGER)
+        || (b.rating ?? -1) - (a.rating ?? -1);
+    }
+    if (sortBy === "votes_desc") {
+      return b.votes - a.votes || (b.rating ?? -1) - (a.rating ?? -1);
+    }
+    return (b.rating ?? -1) - (a.rating ?? -1) || b.votes - a.votes || a.name.localeCompare(b.name);
+  });
+}
+
+function applyPropertyFilters(items: PropertyListing[], filters: PropertyFilters = {}): PropertyListing[] {
+  const typeQuery = filters.propertyType?.trim().toLowerCase() ?? "";
+  const filtered = items.filter((item) => {
+    if (filters.bhk != null && (filters.bhk >= 4 ? item.bhk < 4 : item.bhk !== filters.bhk)) return false;
+    if (typeQuery && item.property_type.trim().toLowerCase() !== typeQuery) return false;
+    if (filters.maxPrice != null && item.price > filters.maxPrice) return false;
+    return true;
+  });
+
+  const sortBy = filters.sortBy ?? "price_desc";
+  return [...filtered].sort((a, b) => {
+    if (sortBy === "price_asc") return a.price - b.price || a.area - b.area;
+    if (sortBy === "psf_asc") {
+      const aPsf = a.area > 0 ? a.price / a.area : Number.MAX_SAFE_INTEGER;
+      const bPsf = b.area > 0 ? b.price / b.area : Number.MAX_SAFE_INTEGER;
+      return aPsf - bPsf;
+    }
+    return b.price - a.price || a.location.localeCompare(b.location);
+  });
+}
+
 /**
  * Fetch restaurants from Supabase, falling back to the Express /api endpoint,
  * and then to hardcoded fallback data.
@@ -197,40 +254,35 @@ export const fetchRestaurants = async (
   area = "",
   limit = 50,
   page = 1,
+  filters: RestaurantFilters = {},
 ): Promise<RestaurantListing[]> => {
+  const sortBy = filters.sortBy ?? "rating_desc";
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      const fetchWithCoords = () => {
-        let query = supabase
-          .from("restaurants")
-          .select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type, latitude, longitude")
-          .order("rating", { ascending: false, nullsFirst: false })
-          .order("votes", { ascending: false })
-          .order("name", { ascending: true })
-          .order("location", { ascending: true })
-          .range((page - 1) * limit, page * limit - 1);
+      const buildQuery = (withCoords: boolean) => {
+        let query = withCoords
+          ? supabase.from("restaurants").select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type, latitude, longitude")
+          : supabase.from("restaurants").select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type");
+        if (sortBy === "cost_asc") {
+          query = query.order("cost_for_two", { ascending: true }).order("rating", { ascending: false, nullsFirst: false });
+        } else if (sortBy === "votes_desc") {
+          query = query.order("votes", { ascending: false }).order("rating", { ascending: false, nullsFirst: false });
+        } else {
+          query = query.order("rating", { ascending: false, nullsFirst: false }).order("votes", { ascending: false });
+        }
+        query = query.order("name", { ascending: true }).order("location", { ascending: true });
         if (area) query = query.ilike("location", `%${area}%`);
-        return query;
+        if (filters.cuisine?.trim()) query = query.ilike("cuisines", `%${filters.cuisine.trim()}%`);
+        if (filters.minRating != null) query = query.gte("rating", filters.minRating);
+        if (filters.maxCost != null) query = query.gt("cost_for_two", 0).lte("cost_for_two", filters.maxCost);
+        return query.range((page - 1) * limit, page * limit - 1);
       };
 
-      const fetchWithoutCoords = () => {
-        let query = supabase
-          .from("restaurants")
-          .select("name, address, location, rating, votes, cost_for_two, cuisines, rest_type")
-          .order("rating", { ascending: false, nullsFirst: false })
-          .order("votes", { ascending: false })
-          .order("name", { ascending: true })
-          .order("location", { ascending: true })
-          .range((page - 1) * limit, page * limit - 1);
-        if (area) query = query.ilike("location", `%${area}%`);
-        return query;
-      };
-
-      const withCoords = await fetchWithCoords();
+      const withCoords = await buildQuery(true);
       const { data, error } =
         withCoords.error?.message.includes("latitude") || withCoords.error?.message.includes("longitude")
-          ? await fetchWithoutCoords()
+          ? await buildQuery(false)
           : withCoords;
 
       // An empty successful response is the end of this source's results,
@@ -243,30 +295,33 @@ export const fetchRestaurants = async (
     }
   }
 
-  // 2. Try Express API
-  try {
-    const res = await fetch(
-      `/api/restaurants?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
-    );
-    const data = await res.json();
-    if (res.ok && Array.isArray(data)) {
-      return data.map(normalizeRestaurant);
+  // 2. Try Express API (only when no extra filters are active, since the minimal API only filters by area)
+  const hasExtraFilters = Boolean(filters.cuisine?.trim() || filters.minRating != null || filters.maxCost != null || (filters.sortBy && filters.sortBy !== "rating_desc"));
+  if (!hasExtraFilters) {
+    try {
+      const res = await fetch(
+        `/api/restaurants?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
+      );
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        return data.map(normalizeRestaurant);
+      }
+    } catch {
+      // fall through to fallback
     }
-  } catch {
-    // fall through to fallback
   }
 
   // 3. Hardcoded fallback
-  const filteredFallback = filterByLocation(fallbackRestaurants, area);
+  const filteredFallback = applyRestaurantFilters(filterByLocation(fallbackRestaurants, area), filters);
   const start = (page - 1) * limit;
   return filteredFallback.slice(start, start + limit);
 };
 
-export const fetchAllRestaurants = async (area = ""): Promise<RestaurantListing[]> => {
+export const fetchAllRestaurants = async (area = "", filters: RestaurantFilters = {}): Promise<RestaurantListing[]> => {
   const pageSize = 1000;
   const listings: RestaurantListing[] = [];
   for (let page = 1; ; page += 1) {
-    const batch = await fetchRestaurants(area, pageSize, page);
+    const batch = await fetchRestaurants(area, pageSize, page, filters);
     listings.push(...batch);
     if (batch.length < pageSize) return listings;
   }
@@ -280,74 +335,86 @@ export const fetchProperties = async (
   area = "",
   limit = 50,
   page = 1,
+  filters: PropertyFilters = {},
 ): Promise<PropertyListing[]> => {
+  const sortBy = filters.sortBy ?? "price_desc";
+  const needsClientPsfSort = sortBy === "psf_asc";
+
   // 1. Try Supabase
   if (isSupabaseConfigured) {
     try {
-      const fetchWithCoords = () => {
-        let query = supabase
-          .from("real_estate")
-          .select("area, location, bhk, bath, property_type, price, latitude, longitude")
-          .order("price", { ascending: false })
-          .order("location", { ascending: true })
-          .order("bhk", { ascending: true })
-          .order("area", { ascending: true })
-          .range((page - 1) * limit, page * limit - 1);
+      const buildQuery = (withCoords: boolean) => {
+        let query = withCoords
+          ? supabase.from("real_estate").select("area, location, bhk, bath, property_type, price, latitude, longitude")
+          : supabase.from("real_estate").select("area, location, bhk, bath, property_type, price");
+        query = sortBy === "price_asc"
+          ? query.order("price", { ascending: true })
+          : query.order("price", { ascending: false });
+        query = query.order("location", { ascending: true }).order("bhk", { ascending: true }).order("area", { ascending: true });
         if (area) query = query.ilike("location", `%${area}%`);
+        if (filters.bhk != null) {
+          query = filters.bhk >= 4 ? query.gte("bhk", 4) : query.eq("bhk", filters.bhk);
+        }
+        if (filters.propertyType?.trim()) query = query.ilike("property_type", filters.propertyType.trim());
+        if (filters.maxPrice != null) query = query.lte("price", filters.maxPrice);
+        if (!needsClientPsfSort) {
+          query = query.range((page - 1) * limit, page * limit - 1);
+        } else {
+          query = query.range(0, 1999);
+        }
         return query;
       };
 
-      const fetchWithoutCoords = () => {
-        let query = supabase
-          .from("real_estate")
-          .select("area, location, bhk, bath, property_type, price")
-          .order("price", { ascending: false })
-          .order("location", { ascending: true })
-          .order("bhk", { ascending: true })
-          .order("area", { ascending: true })
-          .range((page - 1) * limit, page * limit - 1);
-        if (area) query = query.ilike("location", `%${area}%`);
-        return query;
-      };
-
-      const withCoords = await fetchWithCoords();
+      const withCoords = await buildQuery(true);
       const { data, error } =
         withCoords.error?.message.includes("latitude") || withCoords.error?.message.includes("longitude")
-          ? await fetchWithoutCoords()
+          ? await buildQuery(false)
           : withCoords;
 
       if (!error && data) {
-        return data.map(normalizeProperty);
+        const normalized = data.map(normalizeProperty);
+        if (needsClientPsfSort) {
+          const sorted = applyPropertyFilters(normalized, filters);
+          const start = (page - 1) * limit;
+          return sorted.slice(start, start + limit);
+        }
+        return normalized;
       }
     } catch {
       // fall through to API
     }
   }
 
-  // 2. Try Express API
-  try {
-    const res = await fetch(
-      `/api/real-estate?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
-    );
-    const data = await res.json();
-    if (res.ok && Array.isArray(data)) {
-      return data.map(normalizeProperty);
+  // 2. Try Express API (only when no extra filters are active)
+  const hasExtraFilters = Boolean(filters.bhk != null || filters.propertyType?.trim() || filters.maxPrice != null || (filters.sortBy && filters.sortBy !== "price_desc"));
+  if (!hasExtraFilters) {
+    try {
+      const res = await fetch(
+        `/api/real-estate?area=${encodeURIComponent(area)}&limit=${limit}&page=${page}`,
+      );
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        return data.map(normalizeProperty);
+      }
+    } catch {
+      // fall through to fallback
     }
-  } catch {
-    // fall through to fallback
   }
 
   // 3. Hardcoded fallback
-  const filteredFallback = filterByLocation(fallbackProperties, area);
+  const filteredFallback = applyPropertyFilters(filterByLocation(fallbackProperties, area), filters);
   const start = (page - 1) * limit;
   return filteredFallback.slice(start, start + limit);
 };
 
-export const fetchAllProperties = async (area = ""): Promise<PropertyListing[]> => {
+export const fetchAllProperties = async (area = "", filters: PropertyFilters = {}): Promise<PropertyListing[]> => {
+  if (filters.sortBy === "psf_asc") {
+    return fetchProperties(area, 2000, 1, filters);
+  }
   const pageSize = 1000;
   const listings: PropertyListing[] = [];
   for (let page = 1; ; page += 1) {
-    const batch = await fetchProperties(area, pageSize, page);
+    const batch = await fetchProperties(area, pageSize, page, filters);
     listings.push(...batch);
     if (batch.length < pageSize) return listings;
   }

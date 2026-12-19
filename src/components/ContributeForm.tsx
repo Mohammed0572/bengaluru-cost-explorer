@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { NEIGHBORHOOD_COORDINATES, normalizeArea } from "@/lib/areas";
 
 type CostItemInsert = {
   category: string;
@@ -21,12 +22,18 @@ type CostItemInsert = {
   avg_price: number;
   unit: string;
   area: string;
+  source?: string;
+  price_type?: string;
 };
+
+const KNOWN_AREAS = Object.keys(NEIGHBORHOOD_COORDINATES).sort((a, b) => a.localeCompare(b));
 
 export const ContributeForm = ({
   onDataAdded,
+  defaultArea = "",
 }: {
   onDataAdded: () => void;
+  defaultArea?: string;
 }) => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -35,9 +42,10 @@ export const ContributeForm = ({
     category: "",
     item: "",
     price: "",
-    area: "",
+    area: null as string | null,
     unit: "",
   });
+  const areaValue = formData.area ?? defaultArea;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,17 +69,34 @@ export const ContributeForm = ({
 
     setLoading(true);
     const priceVal = Number(formData.price);
+    const normalizedArea = areaValue.trim() ? normalizeArea(areaValue) : "All Areas";
 
     try {
-      const { error } = await supabase.from("cost_items").insert({
+      const payload: CostItemInsert = {
         category: formData.category,
         item: formData.item.trim(),
         min_price: priceVal,
         max_price: priceVal,
         avg_price: priceVal,
         unit: formData.unit.trim(),
-        area: formData.area.trim() || "Bengaluru",
-      } satisfies CostItemInsert);
+        area: normalizedArea,
+        source: "crowdsourced",
+        price_type: "crowdsourced",
+      };
+
+      const firstAttempt = await supabase.from("cost_items").insert(payload);
+      const { error } = firstAttempt.error?.message.includes("price_type")
+        ? await supabase.from("cost_items").insert({
+            category: payload.category,
+            item: payload.item,
+            min_price: payload.min_price,
+            max_price: payload.max_price,
+            avg_price: payload.avg_price,
+            unit: payload.unit,
+            area: payload.area,
+            source: payload.source,
+          })
+        : firstAttempt;
 
       if (error) throw error;
 
@@ -83,7 +108,7 @@ export const ContributeForm = ({
         category: "",
         item: "",
         price: "",
-        area: "",
+        area: null,
         unit: "",
       });
       onDataAdded();
@@ -126,13 +151,20 @@ export const ContributeForm = ({
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="cost-neighborhood">Neighborhood</Label>
-          <Input id="cost-neighborhood"
+          <Input
+            id="cost-neighborhood"
+            list="bengaluru-neighborhood-options"
             placeholder="Indiranagar"
-            value={formData.area}
+            value={areaValue}
             onChange={(e) =>
               setFormData({ ...formData, area: e.target.value })
             }
           />
+          <datalist id="bengaluru-neighborhood-options">
+            {KNOWN_AREAS.map((area) => (
+              <option key={area} value={area} />
+            ))}
+          </datalist>
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-2">

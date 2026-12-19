@@ -1,3 +1,4 @@
+import { normalizeArea } from "@/lib/areas";
 import { priceUnit } from "@/lib/prices";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 
@@ -6,6 +7,13 @@ export interface CostItem {
   category: string;
   item: string;
   avg_price: number;
+  min_price?: number | null;
+  max_price?: number | null;
+  median_price?: number | null;
+  sample_size?: number | null;
+  observed_at?: string | null;
+  price_type?: string | null;
+  source?: string | null;
   unit: string;
   area: string;
   created_at: string;
@@ -37,22 +45,55 @@ export const fetchCostData = async () => {
   }
 
   try {
-    const { data, error } = await supabase
-      .from("cost_items")
-      .select("id, category, item, avg_price, unit, area, created_at")
-      .order("created_at", { ascending: false });
+    const pageSize = 1000;
+    const rows: Record<string, unknown>[] = [];
+    let includeProvenance = true;
 
-    if (error) throw error;
+    for (let page = 0; ; page += 1) {
+      const from = page * pageSize;
+      const to = from + pageSize - 1;
+      const columns = includeProvenance
+        ? "id, category, item, min_price, max_price, avg_price, median_price, sample_size, observed_at, price_type, source, unit, area, created_at"
+        : "id, category, item, min_price, max_price, avg_price, source, unit, area, created_at";
 
-    if (data && data.length > 0) {
-      const items: CostItem[] = data.filter(row => row.avg_price != null).map((row) => ({
-        id: row.id,
-        category: row.category,
-        item: row.item,
+      const result = await supabase
+        .from("cost_items")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      if (
+        result.error &&
+        includeProvenance &&
+        /(median_price|sample_size|observed_at|price_type)/.test(result.error.message)
+      ) {
+        includeProvenance = false;
+        page -= 1;
+        continue;
+      }
+
+      if (result.error) throw result.error;
+      const batch = (result.data ?? []) as unknown as Record<string, unknown>[];
+      rows.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+
+    if (rows.length > 0) {
+      const items: CostItem[] = rows.filter((row) => row.avg_price != null).map((row) => ({
+        id: String(row.id),
+        category: String(row.category),
+        item: String(row.item),
         avg_price: Number(row.avg_price),
-        unit: priceUnit(row.unit),
-        area: row.area?.trim() || "Bengaluru",
-        created_at: row.created_at,
+        min_price: row.min_price != null ? Number(row.min_price) : null,
+        max_price: row.max_price != null ? Number(row.max_price) : null,
+        median_price: row.median_price != null ? Number(row.median_price) : null,
+        sample_size: row.sample_size != null ? Number(row.sample_size) : null,
+        observed_at: typeof row.observed_at === "string" ? row.observed_at : null,
+        price_type: typeof row.price_type === "string" ? row.price_type : null,
+        source: typeof row.source === "string" ? row.source : null,
+        unit: priceUnit(typeof row.unit === "string" ? row.unit : null),
+        area: normalizeArea(typeof row.area === "string" ? row.area : null),
+        created_at: String(row.created_at),
       }));
       return { items, sample: false };
     }

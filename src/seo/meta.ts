@@ -56,6 +56,12 @@ export const PAGE_SEO: Record<string, Partial<PageSeoConfig>> = {
       "Compare two Bengaluru neighborhoods head-to-head across rent, food, transit, and lifestyle costs to find the best value.",
     url: `${SITE_ORIGIN}/area-battle`,
   },
+  "/explore": {
+    title: "Rent Map & Affordability Finder | Cost of Living in Bengaluru",
+    description:
+      "Explore Bengaluru neighborhoods on an interactive map filtered by monthly budget, BHK configuration, and sample confidence.",
+    url: `${SITE_ORIGIN}/explore`,
+  },
   "/lifestyle": {
     title: "Monthly Lifestyle & Budget Calculator | Cost of Living in Bengaluru",
     description:
