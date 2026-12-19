@@ -20,7 +20,7 @@
 
 An interactive web application for exploring neighborhood-level cost of living across Bengaluru, Karnataka. Built with React, Leaflet, Recharts, and Supabase, it combines open rental index snapshots, restaurant and property datasets, BBMP ward boundaries, Namma Metro corridors, and anonymous crowdsourced prices.
 
-![Screenshot](assets/dashboard-preview.png)
+![Screenshot](assets/dashboard-preview.png?v=20261219)
 
 Project URL: [https://mohammed0572.github.io/bengaluru-cost-explorer](https://mohammed0572.github.io/bengaluru-cost-explorer)
 

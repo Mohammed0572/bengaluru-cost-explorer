@@ -22,6 +22,7 @@ export const SITE_ORIGIN =
   envSiteOrigin?.replace(/\/+$/, "") ||
   "https://mohammed0572.github.io/bengaluru-cost-explorer";
 export const OG_IMAGE_ASSET_PATH = "assets/dashboard-preview.png";
+const OG_IMAGE_VERSION = "20261219";
 
 export const SEO_META_START = "<!-- SEO_META_START -->";
 export const SEO_META_END = "<!-- SEO_META_END -->";
@@ -33,10 +34,10 @@ export const DEFAULT_SEO: PageSeoConfig = {
   description:
     "Explore real-time Bengaluru cost of living data across neighborhoods—compare housing rents, food, dining, utilities, and monthly lifestyle budgets.",
   url: `${SITE_ORIGIN}/`,
-  image: `${SITE_ORIGIN}/${OG_IMAGE_ASSET_PATH}`,
+  image: `${SITE_ORIGIN}/${OG_IMAGE_ASSET_PATH}?v=${OG_IMAGE_VERSION}`,
   imageType: "image/png",
-  imageWidth: 1892,
-  imageHeight: 941,
+  imageWidth: 1886,
+  imageHeight: 945,
   imageAlt:
     "Cost of Living in Bengaluru interactive dashboard showing neighborhood expense trends and category breakdowns",
   twitterCard: "summary_large_image",

@@ -1,6 +1,6 @@
 # System Architecture
 
-![Dashboard Preview](../assets/dashboard-preview.png)
+![Dashboard Preview](../assets/dashboard-preview.png?v=20261219)
 
 ## Architecture Diagram
 
