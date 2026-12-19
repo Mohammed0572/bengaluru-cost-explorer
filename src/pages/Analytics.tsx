@@ -8,8 +8,8 @@ import { Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
-const chartText = "#a99d8e";
-const chartGrid = "#403a33";
+const chartText = "hsl(var(--muted-foreground))";
+const chartGrid = "hsl(var(--border))";
 
 const formatPeriodLabel = (period: string, granularity: "monthly" | "daily") => {
   if (granularity === "daily") {
@@ -212,7 +212,7 @@ export default function Analytics() {
                           return [parts.join(" · "), activeSeries.metricLabel];
                         }}
                       />
-                      <Line isAnimationActive={false} type="linear" dataKey="value" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 6 }} name={activeSeries.metricLabel} />
+                      <Line isAnimationActive={false} type="linear" dataKey="value" stroke="hsl(var(--chart-1))" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 6 }} name={activeSeries.metricLabel} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

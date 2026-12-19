@@ -21,11 +21,28 @@ export interface CostItem {
   created_at: string;
 }
 
+// Offline examples from the bundled 20261219185000 RentWise snapshot (CC BY 4.0).
+const sampleRents: Array<[string, number, number, number, number]> = [
+  ["Indiranagar", 20000, 38, 35500, 38],
+  ["Halasuru", 12000, 5, 21500, 4],
+  ["Banashankari", 24000, 3, 36500, 6],
+  ["Hebbal", 10000, 42, 20000, 68],
+  ["Marathahalli", 15000, 65, 25500, 64],
+  ["Whitefield", 31250, 4, 55000, 17],
+  ["Electronic City", 11000, 75, 23000, 60],
+];
+
 export const generateMockData = (): CostItem[] => {
   return [
-    { id: "1", category: "Housing", item: "1BHK Rent", avg_price: 22000, unit: "month", area: "Indiranagar", created_at: "2026-05-01T10:00:00Z" },
+    ...sampleRents.flatMap(([area, one, n1, two, n2]) =>
+      [one, two].map((median_price, i) => ({
+        id: `sample-${area}-${i}`, area, item: `${i + 1}BHK Rent`, category: "Housing",
+        median_price, avg_price: null, unit: "month", sample_size: i ? n2 : n1,
+        source: "RentWise Bangalore Rent Index (CC BY 4.0)", price_type: "asking",
+        observed_at: "2026-12-19", created_at: "2026-12-19T00:00:00Z",
+      })),
+    ),
     { id: "2", category: "Housing", item: "2BHK Rent", avg_price: 35000, unit: "month", area: "Koramangala", created_at: "2026-05-02T10:00:00Z" },
-    { id: "3", category: "Housing", item: "1BHK Rent", avg_price: 18000, unit: "month", area: "Whitefield", created_at: "2026-05-03T10:00:00Z" },
     { id: "4", category: "Housing", item: "PG Accommodation", avg_price: 12000, unit: "month", area: "HSR Layout", created_at: "2026-05-04T10:00:00Z" },
     { id: "5", category: "Food", item: "Filter Coffee", avg_price: 30, unit: "cup", area: "Malleswaram", created_at: "2026-05-05T10:00:00Z" },
     { id: "6", category: "Food", item: "Masala Dosa", avg_price: 60, unit: "plate", area: "Jayanagar", created_at: "2026-05-06T10:00:00Z" },

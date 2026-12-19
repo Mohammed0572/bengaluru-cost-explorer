@@ -44,9 +44,9 @@ export function CostDistributionChart({ items }: { items: CostItem[] }) {
                   </span>
                   <span className="shrink-0 font-medium tabular-nums">{formatInr(price)}</span>
                 </div>
-                <div aria-hidden="true" className="h-2 overflow-hidden rounded-sm bg-muted">
+                <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-sm bg-muted">
                   <div
-                    className={index === 0 ? "h-full bg-primary" : "h-full bg-muted-foreground"}
+                    className={index === 0 ? "h-full bg-chart-1" : "h-full bg-chart-2/60"}
                     style={{ width: `${100 * price / highest}%` }}
                   />
                 </div>

@@ -4,6 +4,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --font-display: "Besley Variable", Georgia, serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --color-saffron: #ffac37;
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -48,7 +56,41 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    --background: 270 22% 98%;
+    --foreground: 265 21% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: 29 95% 33%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 265 24% 93%;
+    --secondary-foreground: var(--foreground);
+    --muted: 263 22% 94%;
+    --muted-foreground: 266 9% 40%;
+    --accent: 268 24% 92%;
+    --accent-foreground: var(--foreground);
+    --destructive: 0 68% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 268 14% 86%;
+    --input: 266 12% 75%;
+    --ring: var(--primary);
+    --radius: 0.625rem;
+    --chart-1: 31 92% 42%;
+    --chart-2: 273 29% 42%;
+    --chart-3: 157 66% 27%;
+    --chart-4: 216 70% 43%;
+    --chart-5: 266 9% 42%;
+  }
+
+  .dark {
     color-scheme: dark;
+    --chart-1: 38 92% 50%;
+    --chart-2: 273 54% 78%;
+    --chart-3: 157 55% 60%;
+    --chart-4: 216 77% 70%;
+    --chart-5: 30 8% 68%;
 
     /* Warm graphite surfaces keep the data and saffron accent in focus. */
     --background: 30 10% 8%;
@@ -74,7 +116,6 @@
     --border: 30 8% 22%;
     --input: 30 8% 22%;
     --ring: 38 92% 50%;
-    --radius: 0.625rem;
   }
 
   * {
@@ -92,8 +133,25 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-family: "Hanken Grotesk Variable", system-ui, sans-serif;
     font-feature-settings: "tnum" 1;
+  }
+  h1, h2 {
+    @apply font-display;
+    letter-spacing: -0.035em;
+  }
+  :lang(kn) :is(h1, h2, .font-display) {
+    letter-spacing: normal;
+    line-height: 1.45;
+  }
+  button:enabled, [role="combobox"]:enabled { cursor: pointer; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -119,4 +177,27 @@
 
 .leaflet-container {
   font: inherit;
+}
+
+.leaflet-container .leaflet-tooltip.rent-tag {
+  background-color: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
+  text-align: center;
+  font: 600 13px/1.25 "Hanken Grotesk Variable", sans-serif;
+  border-radius: 9px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.leaflet-container .leaflet-tooltip.rent-tag.selected-rent {
+  background: #ffac37;
+  color: #231b14;
+}
+.leaflet-container .rent-tag::before { display: none; }
+.leaflet-container.rent-map { background: hsl(var(--background)); }
+@media (max-width: 600px) {
+  .leaflet-container .leaflet-tooltip.rent-tag {
+    font-size: 10px;
+    padding: 4px;
+  }
 }

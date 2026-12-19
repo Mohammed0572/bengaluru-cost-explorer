@@ -1,5 +1,21 @@
 # Frontend redesign plan
 
+## Implemented direction
+
+The homepage combines the area finder (C) with the illustrated local guide (A). The rent map (B) offers a second way to explore. The budget calculator comes next in the navigation, followed by analytics.
+
+1. Start at `/`. Search by neighbourhood or filter by 1BHK rent, metro line or the price of a meal for two. The first six cards show featured areas. “Show more areas” reveals additional locations from the price records.
+2. Open `/?area=Indiranagar`. The area name doubles as a selector. Show a local introduction, transit where known, restaurant examples, rent and a comparison with the median of the available 1BHK area estimates. A small sample means fewer than five observations. Keep gaps visible when a local rent is missing.
+3. Open “Check my budget” to add other monthly expenses to rent. The detailed calculator opens with the area and housing type when available. The quick check keeps spending inputs in memory.
+4. Open `/explore?area=Indiranagar` to locate the neighbourhood. The map starts with ward boundaries and metro corridors. Disable wards for a street map. Selecting a marker or list entry updates the area panel.
+5. Keep the original price explorer, voice search, category filters, contributions and recent prices below the guide. Searching this section leaves the rent comparison unchanged.
+
+Eight profiles include editorial descriptions and example meals drawn from the project datasets. Other neighbourhoods use their local price records and restaurant lookup. Keep these descriptions and metro tags under review as coverage changes. The top bar includes language and theme controls. The menu retains access to all routes.
+
+## Original brief
+
+The notes below record the initial dashboard proposal. The implemented direction above supersedes its sidebar, home layout and scope.
+
 Scope: design tokens, app shell, Dashboard page. Other pages inherit tokens.
 Direction: refined editorial, dark + light themes, keep saffron accent.
 

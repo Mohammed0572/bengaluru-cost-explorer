@@ -59,7 +59,7 @@ export const RecentContributions = ({ items }: { items: CostItem[] }) => (
                   </span>
                 )}
                 {isThinSample && (
-                  <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-400">
+                  <span className="rounded border border-amber-600/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-400">
                     Thin sample (n={item.sample_size})
                   </span>
                 )}

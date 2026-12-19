@@ -9,7 +9,7 @@ export const DashboardLayout = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Topbar />
-      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:p-6 lg:p-8">
+      <main className="mx-auto w-[92%] max-w-[1260px] flex-1 py-6 lg:w-[90%] lg:py-10">
         <Suspense fallback={<p role="status" className="py-12 text-center text-sm text-muted-foreground">{t("loadingPage")}</p>}>
           <Outlet />
         </Suspense>

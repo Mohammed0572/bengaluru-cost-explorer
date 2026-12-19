@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co;" />
     <meta name="author" content="K.S. School of Engineering and Management Group Project" />
+    <script>
+      let theme;
+      try { theme = localStorage.getItem("theme"); } catch {}
+      document.documentElement.classList.toggle("dark",
+        theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+    </script>
     <!-- SEO_META_START -->
     <title>Cost of Living in Bengaluru — Neighborhood Prices &amp; Budget Explorer</title>
     <meta name="description" content="Explore real-time Bengaluru cost of living data across neighborhoods—compare housing rents, food, dining, utilities, and monthly lifestyle budgets." />

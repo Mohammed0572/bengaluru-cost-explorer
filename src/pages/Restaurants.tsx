@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Loader2, Star, MapPin, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,9 @@ export default function Restaurants() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [committedSearch, setCommittedSearch] = useState("");
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get("area") ?? "");
+  const [committedSearch, setCommittedSearch] = useState(search);
   const [cuisine, setCuisine] = useState("");
   const [committedCuisine, setCommittedCuisine] = useState("");
   const [minRating, setMinRating] = useState("all");

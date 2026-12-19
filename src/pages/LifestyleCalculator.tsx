@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
 const HOUSING_OPTIONS = ["PG Accommodation", "1BHK Rent", "2BHK Rent", "3BHK Rent"];
-const COLORS = ["#f59e0b", "#d9c8ad", "#a99d8e", "#80776c", "#5f5952"];
+const COLORS = [1, 2, 3, 4, 5].map(index => `hsl(var(--chart-${index}))`);
 
 const PRESETS = [
   { id: "student", label: "Student / PG", housing: "PG Accommodation", eatingOut: 1, transport: 0, fitness: 0, entertainment: 1 },
@@ -329,7 +329,7 @@ export default function LifestyleCalculator() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Est. monthly savings</p>
-                    <p className={`mt-0.5 font-medium tabular-nums ${savings != null && savings < 0 ? "text-red-400" : "text-emerald-400"}`}>
+                    <p className={`mt-0.5 font-medium tabular-nums ${savings != null && savings < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
                       {savings != null ? formatInr(savings) : "—"}
                     </p>
                   </div>

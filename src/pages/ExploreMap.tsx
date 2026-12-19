@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
-import { Link } from "react-router-dom";
-import { CircleMarker, GeoJSON, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
+import { Link, useSearchParams } from "react-router-dom";
+import { CircleMarker, GeoJSON, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { Loader2 } from "lucide-react";
 import { useCostData } from "@/hooks/use-cost-data";
@@ -13,6 +13,7 @@ import {
   type MetroLineKey,
   type MetroStation,
 } from "@/lib/geo";
+import { profiles } from "@/lib/neighbourhoods";
 import { formatInr } from "@/lib/prices";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,21 +21,27 @@ import { Button } from "@/components/ui/button";
 
 const HOUSING_TYPES = ["1RK Rent", "1BHK Rent", "2BHK Rent", "3BHK Rent", "4BHK Rent", "PG Accommodation"];
 
+// Keep a few labels apart in the city view. Other markers show prices on hover or tap.
+const labelDirections = new Map<string, "top" | "bottom" | "left" | "right">([
+  ["Hebbal", "top"], ["Halasuru", "left"], ["Indiranagar", "bottom"],
+  ["Banashankari", "bottom"], ["Marathahalli", "right"], ["Whitefield", "top"],
+]);
+
 const STATUS_STYLE: Record<AffordabilityStatus, { label: string; color: string; badge: string }> = {
   fits: {
     label: "Within budget",
     color: "#10b981",
-    badge: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+    badge: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400",
   },
   stretch: {
     label: "Stretch (+15%)",
     color: "#f59e0b",
-    badge: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+    badge: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-400",
   },
   over: {
     label: "Over budget",
     color: "#ef4444",
-    badge: "border-red-500/40 bg-red-500/10 text-red-400",
+    badge: "border-red-500/40 bg-red-500/10 text-red-800 dark:text-red-400",
   },
 };
 
@@ -47,14 +54,34 @@ type MetroGeoJson = {
   }>;
 };
 
+function FocusArea({ area }: { area: string }) {
+  const map = useMap();
+  useEffect(() => {
+    if (area) map.setView(coordinatesForArea(area), 13, { animate: false });
+    else {
+      map.closePopup();
+      map.setView(BENGALURU_CENTER, 11, { animate: false });
+    }
+  }, [area, map]);
+  return null;
+}
+
 export default function ExploreMap() {
   const { items, sample, loading } = useCostData();
-  const [housing, setHousing] = useState("2BHK Rent");
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("area") ?? "";
+  const config = params.get("housing") ?? "";
+  const housing = useMemo(() => HOUSING_TYPES.find(type => type === config) ?? "1BHK Rent", [config]);
+  const setHousing = (value: string) => setParams({ housing: value }, { replace: true });
+  const focus = (area: string) => {
+    setParams({ housing, area }, { replace: true });
+    document.getElementById("rent-results")?.scrollTo(0, 0);
+  };
   const [budget, setBudget] = useState(40000);
   const [includeEssentials, setIncludeEssentials] = useState(false);
   const [hideThinSamples, setHideThinSamples] = useState(false);
 
-  const [showWards, setShowWards] = useState(false);
+  const [showWards, setShowWards] = useState(true);
   const [wardsData, setWardsData] = useState<ComponentProps<typeof GeoJSON>["data"] | null>(null);
   const [wardsError, setWardsError] = useState("");
 
@@ -130,6 +157,8 @@ export default function ExploreMap() {
     return out;
   }, [ranked]);
 
+  const current = ranked.find(row => row.area === selected);
+  const profile = Object.prototype.hasOwnProperty.call(profiles, selected) ? profiles[selected] : undefined;
   if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
@@ -143,9 +172,12 @@ export default function ExploreMap() {
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="space-y-2">
         <p className="text-sm font-medium text-primary">Neighborhood finder{sample && " · Sample prices"}</p>
-        <h1 className="text-3xl font-medium tracking-tight">Where can I afford to live?</h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Set a monthly {includeEssentials ? "total" : "rent"} budget and configuration, then toggle BBMP wards and Namma Metro corridors.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-4xl font-[570] lg:text-5xl">Bengaluru rent map</h1>
+          <Link to="/" className="font-semibold text-primary">Browse neighbourhoods →</Link>
+        </div>
+        <p className="text-muted-foreground">
+          Select a rent marker to see the local guide. Turn off BBMP wards to see street names.
         </p>
       </header>
 
@@ -250,29 +282,30 @@ export default function ExploreMap() {
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)]">
-        <div className="overflow-hidden rounded-xl border">
+        <div className="isolate overflow-hidden rounded-2xl border">
           <MapContainer
             center={BENGALURU_CENTER}
             zoom={11}
             scrollWheelZoom
-            className="h-[460px] w-full bg-muted lg:h-[560px]"
+            className="rent-map h-[420px] w-full lg:h-[560px]"
             aria-label="Bengaluru affordability map"
           >
-            <TileLayer
+            <FocusArea area={current?.area ?? ""} />
+            {(!showWards || wardsError) && <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            />}
 
             {showWards && wardsData && (
               <GeoJSON
                 key="bbmp-wards"
                 data={wardsData}
                 style={{
-                  color: "#64748b",
-                  weight: 1,
-                  opacity: 0.7,
-                  fillColor: "#64748b",
-                  fillOpacity: 0.05,
+                  color: "hsl(var(--border))",
+                  weight: 1.3,
+                  opacity: 1,
+                  fillColor: "hsl(var(--muted))",
+                  fillOpacity: 0.65,
                 }}
                 onEachFeature={(feature, layer) => {
                   const props = feature.properties as { ward_no?: string; ward_name?: string } | undefined;
@@ -331,13 +364,16 @@ export default function ExploreMap() {
 
             {ranked.map((row) => {
               const style = STATUS_STYLE[row.status];
+              const direction = labelDirections.get(row.area);
+              const active = current?.area === row.area;
               const center = coordinatesForArea(row.area);
               const nearest = showMetro && metroData ? nearestMetroStation(center, metroData.stations) : null;
               return (
                 <CircleMarker
                   key={row.area}
                   center={center}
-                  radius={row.thinSample ? 7 : 10}
+                  eventHandlers={{ click: () => focus(row.area) }}
+                  radius={active ? 10 : row.thinSample ? 5 : 7}
                   pathOptions={{
                     color: style.color,
                     fillColor: style.color,
@@ -345,6 +381,12 @@ export default function ExploreMap() {
                     weight: 2,
                   }}
                 >
+                  <Tooltip key={current?.area ?? "city"} permanent={active || (!current && !!direction)}
+                    direction={active ? "top" : direction ?? "auto"} offset={active ? [0, -10] : [0, 0]}
+                    interactive className={active ? "rent-tag selected-rent" : "rent-tag"}
+                    eventHandlers={{ click: () => focus(row.area) }}>
+                    <strong>{row.area}</strong><br />{formatInr(row.rentMedian)}{row.thinSample && "*"}
+                  </Tooltip>
                   <Popup>
                     <div className="min-w-52 space-y-2 text-xs">
                       <div>
@@ -371,6 +413,7 @@ export default function ExploreMap() {
                         )}
                       </div>
                       <div className="flex flex-wrap gap-2 border-t pt-2 font-medium">
+                        <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}`}>Guide</Link>
                         <Link className="underline" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>Compare</Link>
                         <Link className="underline" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
                         <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>Add price</Link>
@@ -382,12 +425,31 @@ export default function ExploreMap() {
             })}
           </MapContainer>
           <p className="border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-            Neighborhood centers from latest snapshots. Thin-sample pins (n &lt; 5) are shown smaller.
-            {showMetro && " *Dashed lines indicate under-construction/planned corridors (source snapshot: geohacker/namma-metro)."}
+            Neighbourhood centres · * Fewer than five observations.
+            {showWards && " BBMP wards · DataMeet (CC BY-SA 2.5 India)."}
+            {showMetro && " Dashed lines indicate under-construction/planned corridors (source snapshot: geohacker/namma-metro)."}
           </p>
         </div>
 
-        <section className="max-h-[560px] overflow-y-auto rounded-xl border bg-card">
+        <section id="rent-results" className="max-h-[560px] overflow-y-auto rounded-xl border bg-card">
+          {current && (
+            <section className="space-y-3 border-b bg-muted/40 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-2xl font-semibold">{current.area}</h2>
+                <button className="text-sm text-primary" onClick={() => setHousing(housing)}>Clear</button>
+              </div>
+              {profile && <p className="text-sm text-muted-foreground">{profile.intro}</p>}
+              <p className="font-display text-2xl">{formatInr(current.rentMedian)} <span className="font-sans text-sm">/ month · {housing}</span></p>
+              {profile?.places.map(([name, , price]) => (
+                <p key={name} className="flex justify-between gap-2 text-sm"><span>{name}</span><span className="shrink-0">{formatInr(price)} for two</span></p>
+              ))}
+              <div className="flex flex-wrap items-center gap-4 font-semibold">
+                <Link className="rounded-lg bg-saffron px-4 py-2 text-stone-900" to={`/?area=${encodeURIComponent(current.area)}`}>Local guide →</Link>
+                <Link className="text-primary" to={`/lifestyle?area=${encodeURIComponent(current.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
+              </div>
+            </section>
+          )}
+          {selected && !current && <p className="p-4 text-sm">No matching {housing} record for {selected}.</p>}
           <div className="sticky top-0 border-b bg-card px-4 py-3">
             <h2 className="font-medium">Ranked neighborhoods ({ranked.length})</h2>
             <p className="text-xs text-muted-foreground">Sorted lowest to highest monthly cost</p>
@@ -407,7 +469,7 @@ export default function ExploreMap() {
                   <li key={row.area} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-medium">{row.area}</p>
+                        <button className="text-left font-semibold hover:text-primary" onClick={() => focus(row.area)}>{row.area}</button>
                         <p className="text-xs text-muted-foreground">
                           {row.rentP25 != null && row.rentP75 != null
                             ? `IQR ${formatInr(row.rentP25)}–${formatInr(row.rentP75)}`
@@ -427,7 +489,8 @@ export default function ExploreMap() {
                         </span>
                       </div>
                     </div>
-                    <div className="flex gap-3 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}`}>Guide</Link>
                       <Link className="underline underline-offset-4 hover:text-foreground" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>Compare</Link>
                       <Link className="underline underline-offset-4 hover:text-foreground" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
                       <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>Add price</Link>
