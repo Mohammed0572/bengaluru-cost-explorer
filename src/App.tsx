@@ -15,6 +15,7 @@ import AreaBattle from "./pages/AreaBattle";
 import LifestyleCalculator from "./pages/LifestyleCalculator";
 import Restaurants from "./pages/Restaurants";
 import RealEstate from "./pages/RealEstate";
+import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -23,7 +24,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route element={<DashboardLayout />}>
             <Route path="/" element={<Index />} />
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/terms" element={<TermsAndConditions />} />
             <Route path="/cookies" element={<CookiePolicy />} />
           </Route>
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
