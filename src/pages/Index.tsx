@@ -1,6 +1,7 @@
+import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { LocalGuide } from "@/components/dashboard/LocalGuide";
 import { AreaFinder } from "@/components/dashboard/AreaFinder";
 import { buildGuides, medianRent } from "@/lib/neighbourhoods";
@@ -20,7 +21,6 @@ import { filterPrices, latestCostSnapshots } from "@/lib/prices";
 
 export default function Index() {
   const { items: rawItems, loading, sample, refetch } = useCostData();
-  const { t } = useLanguage();
   const items = useMemo(() => latestCostSnapshots(rawItems), [rawItems]);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlArea = searchParams.get("area") ?? "";
@@ -43,14 +43,7 @@ export default function Index() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [loading, area, hash]);
-  if (loading) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">{t("loadingPrices")}</p>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   const select = (name: string) => {
     const next = new URLSearchParams(searchParams);

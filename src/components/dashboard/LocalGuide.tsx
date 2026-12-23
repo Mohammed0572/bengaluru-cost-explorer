@@ -8,6 +8,7 @@ import type { Guide } from "@/lib/neighbourhoods";
 import { NeighborhoodSelector } from "./NeighborhoodSelector";
 import { StreetScene } from "./StreetScene";
 import { BudgetCheck } from "./BudgetCheck";
+import { DiningSkeleton } from "@/components/LoadingSkeleton";
 
 interface GuideProps {
   guide: Guide;
@@ -65,7 +66,7 @@ export function LocalGuide({ guide, guides, reference, referenceCount, sample, o
               <div className="text-right"><p className="font-semibold">{formatInr(price)}</p><p className="text-sm text-muted-foreground">{t("forTwo")}</p></div>
             </div>
           ))}
-          {isLoading && <p role="status">{t("loadingPrices")}</p>}
+          {isLoading && <DiningSkeleton />}
           {places?.length ? <p className="mt-3 text-xs text-muted-foreground">Menu estimates · Sample listings and Zomato Bangalore (absin7, CC0)</p>
             : !isLoading && <p className="my-4 text-muted-foreground">{kn ? "ಇಲ್ಲಿ ರೆಸ್ಟೋರೆಂಟ್ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ." : "No restaurant listings available for this area."}</p>}
           <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-primary">

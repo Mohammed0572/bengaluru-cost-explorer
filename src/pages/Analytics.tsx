@@ -1,10 +1,10 @@
+import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Line, LineChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { CostDistributionChart } from "@/components/dashboard/CostDistributionChart";
 import { useCostData } from "@/hooks/use-cost-data";
 import { formatInr, isMedianPrice, representativePrice } from "@/lib/prices";
-import { Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 
@@ -115,14 +115,7 @@ export default function Analytics() {
   const activeSeries = trendSeries.find((series) => series.key === selectedSeries) ?? trendSeries[0];
   const historyPointCount = activeSeries?.points.length ?? 0;
 
-  if (loading) {
-    return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading analytics</p>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   return (
     <div className="space-y-8">

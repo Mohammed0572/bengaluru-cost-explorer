@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
-import { Loader2, MapPin, Map, List } from "lucide-react";
+import { MapPin, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchAllProperties, fetchProperties, type PropertyFilters, type PropertyListing } from "@/lib/market-data";
 import { estimatePropertyValue } from "@/lib/affordability";
 import { formatInr } from "@/lib/prices";
+import { ListingScene } from "@/components/ListingScene";
+import { ListingSkeleton, MapSkeleton } from "@/components/LoadingSkeleton";
 import { LazyNeighborhoodMap } from "@/components/LazyNeighborhoodMap";
 
 type Property = PropertyListing;
@@ -194,18 +196,14 @@ export default function RealEstate() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+      {loading || mapLoading ? (
+        view === "map" ? <MapSkeleton /> : <ListingSkeleton kind="properties" count={PAGE_SIZE} />
       ) : error ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : (
-        view === "map" ? mapLoading ? (
-          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-        ) : (
+        view === "map" ? (
           <LazyNeighborhoodMap listings={mapProperties.map((prop) => ({
             title: `${prop.bhk} BHK ${prop.property_type}`,
             location: prop.location,
@@ -214,39 +212,42 @@ export default function RealEstate() {
             latitude: prop.latitude,
             longitude: prop.longitude,
           }))} />
-        ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+        ) : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
           {properties.map((prop, i) => (
-            <div key={i} className="min-w-0 rounded-xl border bg-card p-5">
-              <div className="flex justify-between items-start gap-2 mb-4">
-                <div>
-                  <h3 className="text-lg font-medium tabular-nums">{formatInr(prop.price)}</h3>
-                  {prop.area > 0 && (
-                    <p className="text-xs text-muted-foreground tabular-nums">{formatInr(prop.price / prop.area)} / sq ft</p>
-                  )}
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-                    <MapPin className="size-4" /> {prop.location || "Unknown Area"}
+            <article key={i} className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+              <ListingScene kind="property" location={prop.location} type={prop.property_type} bhk={prop.bhk} area={prop.area} />
+              <div className="p-5">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-xl font-semibold tracking-tight tabular-nums">{formatInr(prop.price)}</h3>
+                    {prop.area > 0 && (
+                      <p className="text-xs text-muted-foreground tabular-nums">{formatInr(prop.price / prop.area)} / sq ft</p>
+                    )}
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+                      <MapPin className="size-4" /> {prop.location || "Unknown Area"}
+                    </div>
+                  </div>
+                  <div className="rounded border border-border bg-muted px-2 py-1 text-xs font-medium">
+                    {prop.property_type || "Property"}
                   </div>
                 </div>
-                <div className="rounded border border-border bg-muted px-2 py-1 text-xs font-medium">
-                  {prop.property_type || "Property"}
-                </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-2 border-t pt-4 text-sm">
-                <div className="flex flex-col items-center justify-center">
-                  <span className="font-medium tabular-nums">{prop.bhk}</span>
-                  <span className="text-xs text-muted-foreground">BHK</span>
-                </div>
-                <div className="flex flex-col items-center justify-center">
-                  <span className="font-medium tabular-nums">{prop.bath > 0 ? prop.bath : "—"}</span>
-                  <span className="text-xs text-muted-foreground">Baths</span>
-                </div>
-                <div className="flex flex-col items-center justify-center">
-                  <span className="flex items-center gap-1 font-medium tabular-nums">{prop.area.toLocaleString("en-IN")}</span>
-                  <span className="text-xs text-muted-foreground">sq ft</span>
+                <div className="grid grid-cols-3 gap-2 border-t pt-4 text-sm">
+                  <div className="flex flex-col items-center justify-center">
+                    <span className="font-medium tabular-nums">{prop.bhk}</span>
+                    <span className="text-xs text-muted-foreground">BHK</span>
+                  </div>
+                  <div className="flex flex-col items-center justify-center">
+                    <span className="font-medium tabular-nums">{prop.bath > 0 ? prop.bath : "—"}</span>
+                    <span className="text-xs text-muted-foreground">Baths</span>
+                  </div>
+                  <div className="flex flex-col items-center justify-center">
+                    <span className="flex items-center gap-1 font-medium tabular-nums">{prop.area.toLocaleString("en-IN")}</span>
+                    <span className="text-xs text-muted-foreground">sq ft</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
           {properties.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground">

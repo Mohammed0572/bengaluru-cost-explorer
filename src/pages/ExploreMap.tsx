@@ -1,8 +1,8 @@
+import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CircleMarker, GeoJSON, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { Loader2 } from "lucide-react";
 import { useCostData } from "@/hooks/use-cost-data";
 import { BENGALURU_CENTER, coordinatesForArea } from "@/lib/areas";
 import { rankNeighborhoodsByBudget, type AffordabilityStatus } from "@/lib/affordability";
@@ -159,14 +159,7 @@ export default function ExploreMap() {
 
   const current = ranked.find(row => row.area === selected);
   const profile = Object.prototype.hasOwnProperty.call(profiles, selected) ? profiles[selected] : undefined;
-  if (loading) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading rent map</p>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">

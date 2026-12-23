@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Loader2, Star, MapPin, Map, List } from "lucide-react";
+import { Star, MapPin, Map, List } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchAllRestaurants, fetchRestaurants, type RestaurantFilters, type RestaurantListing } from "@/lib/market-data";
 import { formatInr } from "@/lib/prices";
+import { ListingScene } from "@/components/ListingScene";
+import { ListingSkeleton, MapSkeleton } from "@/components/LoadingSkeleton";
 import { LazyNeighborhoodMap } from "@/components/LazyNeighborhoodMap";
 
 type Restaurant = RestaurantListing;
@@ -180,18 +182,14 @@ export default function Restaurants() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+      {loading || mapLoading ? (
+        view === "map" ? <MapSkeleton /> : <ListingSkeleton kind="restaurants" count={PAGE_SIZE} />
       ) : error ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : (
-        view === "map" ? mapLoading ? (
-          <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-        ) : (
+        view === "map" ? (
           <LazyNeighborhoodMap listings={mapRestaurants.map((rest) => ({
             title: rest.name,
             location: rest.location,
@@ -200,33 +198,36 @@ export default function Restaurants() {
             latitude: rest.latitude,
             longitude: rest.longitude,
           }))} />
-        ) : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+        ) : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
           {restaurants.map((rest, i) => (
-            <div key={i} className="min-w-0 rounded-xl border bg-card p-5">
-              <div className="flex justify-between items-start gap-2 mb-2">
-                <h3 className="line-clamp-1 text-lg font-medium">{rest.name}</h3>
-                <div className="flex items-center gap-1 shrink-0 text-sm font-medium text-muted-foreground">
-                  <span>{rest.rating ?? "N/A"}</span>
-                  <Star aria-label="rating" className="size-4" />
+            <article key={i} className="min-w-0 overflow-hidden rounded-2xl border bg-card">
+              <ListingScene kind="restaurant" name={rest.name} location={rest.location} cuisine={rest.cuisines} type={rest.rest_type} />
+              <div className="p-5">
+                <div className="flex justify-between items-start gap-2 mb-2">
+                  <h3 className="line-clamp-1 font-display text-lg font-semibold tracking-tight">{rest.name}</h3>
+                  <div className="flex items-center gap-1 shrink-0 text-sm font-medium text-muted-foreground">
+                    <span>{rest.rating ?? "N/A"}</span>
+                    <Star aria-label="rating" className="size-4 fill-saffron text-saffron" />
+                  </div>
                 </div>
-              </div>
-              <p className="text-sm text-muted-foreground line-clamp-1 mb-1">{rest.cuisines}</p>
-              <p className="text-xs text-muted-foreground mb-4">
-                {[rest.rest_type, rest.votes > 0 ? `${rest.votes.toLocaleString("en-IN")} votes` : null].filter(Boolean).join(" · ")}
-              </p>
+                <p className="text-sm text-muted-foreground line-clamp-1 mb-1">{rest.cuisines}</p>
+                <p className="text-xs text-muted-foreground mb-4">
+                  {[rest.rest_type, rest.votes > 0 ? `${rest.votes.toLocaleString("en-IN")} votes` : null].filter(Boolean).join(" · ")}
+                </p>
 
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span className="line-clamp-1">{rest.location}</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  {rest.cost_for_two ? (
-                    <span><span className="font-medium tabular-nums text-foreground">{formatInr(rest.cost_for_two)}</span> for two</span>
-                  ) : "Price unavailable"}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm">
+                  <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span className="line-clamp-1">{rest.location}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    {rest.cost_for_two ? (
+                      <span><span className="font-medium tabular-nums text-foreground">{formatInr(rest.cost_for_two)}</span> for two</span>
+                    ) : "Price unavailable"}
+                  </div>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
           {restaurants.length === 0 && (
             <div className="col-span-full py-12 text-center text-muted-foreground">

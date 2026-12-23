@@ -1,6 +1,7 @@
+import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeftRight, Loader2, MapPin } from "lucide-react";
+import { ArrowLeftRight, MapPin } from "lucide-react";
 import type { CostItem } from "@/lib/mock-data";
 import { useCostData } from "@/hooks/use-cost-data";
 import { formatInr, housingConfigKey, isMedianPrice, latestCostSnapshots, meanPrice, neighborhoods, priceUnit, representativePrice } from "@/lib/prices";
@@ -146,14 +147,7 @@ export default function AreaBattle() {
   const secondCount = data.filter((item) => item.area === area2).length;
   const comparableCount = rows.filter((row) => row.firstPrice !== null && row.secondPrice !== null).length;
 
-  if (loading) {
-    return (
-      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading neighborhood data</p>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12">

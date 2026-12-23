@@ -1,9 +1,10 @@
+import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCostData } from "@/hooks/use-cost-data";
 import { latestCostSnapshots } from "@/lib/affordability";
 import { formatInr, neighborhoods, budgetPrice, priceUnit } from "@/lib/prices";
-import { Loader2, Copy, Download, Utensils, Car, Dumbbell, Film } from "lucide-react";
+import { Copy, Download, Utensils, Car, Dumbbell, Film } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -82,14 +83,7 @@ export default function LifestyleCalculator() {
     };
   })();
 
-  if (loading) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading prices</p>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   const getCost = (category: string, item: string, unit = "month", fallback = 0) =>
     budgetPrice(data, area, category, item, unit) ?? fallback;
