@@ -53,7 +53,7 @@ export function CategoryFilterCards({
   return (
     <div
       role="group"
-      aria-label="Filter by category"
+      aria-label={t("filterByCategory")}
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8"
     >
       {tiles.map(({ value, count }) => {
@@ -75,7 +75,7 @@ export function CategoryFilterCards({
             )}
           >
             <Icon className={cn("size-4", isSelected ? "text-primary" : "text-muted-foreground")} />
-            <span className="text-xs font-medium leading-tight">{label}</span>
+            <span className="text-xs font-medium leading-snug [overflow-wrap:anywhere]">{label}</span>
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {count} {count === 1 ? t("itemUnit") : t("itemsUnit")}
             </span>

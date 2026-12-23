@@ -1,172 +1,55 @@
 import { createContext, useContext } from "react";
+import { en, type Messages } from "./locales/en.ts";
 
-export type Language = "en" | "kn";
+export const languageNames = {
+  en: "English", kn: "ಕನ್ನಡ", te: "తెలుగు", hi: "हिन्दी", ta: "தமிழ்", ml: "മലയാളം",
+};
+export type Language = keyof typeof languageNames;
+export const loadMessages = {
+  en: async () => en,
+  kn: async () => (await import("./locales/kn.ts")).kn,
+  te: async () => (await import("./locales/te.ts")).te,
+  hi: async () => (await import("./locales/hi.ts")).hi,
+  ta: async () => (await import("./locales/ta.ts")).ta,
+  ml: async () => (await import("./locales/ml.ts")).ml,
+} satisfies Record<Language, () => Promise<Messages>>;
+export type MessageKey = keyof typeof en;
 
-export const MESSAGES = {
-  en: {
-    brand: "Cost of Living",
-    navHome: "Neighbourhoods",
-    lightTheme: "Switch to light theme",
-    darkTheme: "Switch to dark theme",
-    finderTitle: "Where would you like to live?",
-    areasLabel: "Bengaluru neighbourhoods",
-    checkBudget: "Check my budget",
-    monthlyLimit: "Monthly spending limit",
-    expenses: "Expenses besides rent",
-    month: "month",
-    rent: "Rent",
-    remaining: "left over",
-    overBudget: "over budget",
-    fullBudget: "Detailed calculator",
-    places: "Around the neighbourhood",
-    living: "Living in",
-    upTo: "up to",
-    meal: "Meal for two",
-    noRent: "No local data",
-    noAreas: "No matching neighbourhoods",
-    prices: "Explore prices",
-    more: "Show more areas",
-    findArea: "Find a neighbourhood",
-    rentSample: "Small sample",
-    forTwo: "for two",
-    navAnalytics: "Analytics",
-    navRentMap: "Rent map",
-    navCompare: "Compare",
-    navRestaurants: "Restaurants",
-    navRealEstate: "Real estate",
-    navBudget: "Budget",
-    navAbout: "About",
-    navContact: "Contact",
-    toggleLangLabel: "ಕನ್ನಡ",
-    toggleLangAria: "Switch language to Kannada",
-    openNav: "Open navigation",
-    loadingPage: "Loading page…",
-    loadingMap: "Loading map…",
-    loadingRestaurants: "Loading restaurants…",
-    loadingProperties: "Loading properties…",
-    loadingPrices: "Loading prices",
-    guideLabel: "Bengaluru cost guide",
-    sampleSuffix: " · Sample prices",
-    heroTitle: "Cost of living by neighborhood",
-    heroSubtitle: "Compare local prices, from a 1BHK in Indiranagar to a masala dosa in Jayanagar",
-    searchPlaceholder: "Search rent, dosa, metro…",
-    searchAria: "Search prices by item or category",
-    voiceStart: "Search by voice",
-    voiceStop: "Stop listening",
-    voiceListening: "Listening…",
-    clearFilters: "Clear filters",
-    allAreas: "All neighborhoods",
-    stat1Bhk: "1BHK rent (median/avg)",
-    stat2Bhk: "2BHK rent (median/avg)",
-    statMatching: "Matching prices",
-    statCategories: "Categories",
-    contributeTitle: "Contribute a price",
-    contributeSubtitle: "What did you pay in your neighborhood?",
-    catAll: "All",
-    catHousing: "Housing",
-    catFood: "Food",
-    catTransportation: "Transport",
-    catUtilities: "Utilities",
-    catEntertainment: "Fun",
-    catFitness: "Fitness",
-    catHealthcare: "Healthcare",
-    itemsUnit: "items",
-    itemUnit: "item",
-    ofTotal: "of",
-  },
-  kn: {
-    brand: "ಬೆಂಗಳೂರು ಖರ್ಚು",
-    navHome: "ಪ್ರದೇಶಗಳು",
-    lightTheme: "ಬೆಳಕಿನ ಥೀಮ್‌ಗೆ ಬದಲಿಸಿ",
-    darkTheme: "ಡಾರ್ಕ್ ಥೀಮ್‌ಗೆ ಬದಲಿಸಿ",
-    finderTitle: "ನೀವು ಎಲ್ಲಿ ವಾಸಿಸಲು ಬಯಸುತ್ತೀರಿ?",
-    areasLabel: "ಬೆಂಗಳೂರಿನ ಪ್ರದೇಶಗಳು",
-    checkBudget: "ನನ್ನ ಬಜೆಟ್ ಪರಿಶೀಲಿಸಿ",
-    monthlyLimit: "ಮಾಸಿಕ ಖರ್ಚಿನ ಮಿತಿ",
-    expenses: "ಬಾಡಿಗೆ ಹೊರತುಪಡಿಸಿ ಇತರ ಖರ್ಚು",
-    month: "ತಿಂಗಳು",
-    rent: "ಬಾಡಿಗೆ",
-    remaining: "ಉಳಿತಾಯ",
-    overBudget: "ಹೆಚ್ಚುವರಿ ಖರ್ಚು",
-    fullBudget: "ವಿವರವಾದ ಲೆಕ್ಕಾಚಾರ",
-    places: "ಸುತ್ತಮುತ್ತಲಿನ ಸ್ಥಳಗಳು",
-    living: "ಇಲ್ಲಿನ ಜೀವನ",
-    upTo: "ಗರಿಷ್ಠ",
-    meal: "ಇಬ್ಬರಿಗೆ ಊಟ",
-    noRent: "ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಇಲ್ಲ",
-    noAreas: "ಹೊಂದುವ ಪ್ರದೇಶಗಳಿಲ್ಲ",
-    prices: "ಬೆಲೆಗಳನ್ನು ನೋಡಿ",
-    more: "ಇನ್ನಷ್ಟು ಪ್ರದೇಶಗಳು",
-    findArea: "ಪ್ರದೇಶವನ್ನು ಹುಡುಕಿ",
-    rentSample: "ಸಣ್ಣ ಮಾದರಿ",
-    forTwo: "ಇಬ್ಬರಿಗೆ",
-    navAnalytics: "ವಿಶ್ಲೇಷಣೆ",
-    navRentMap: "ಬಾಡಿಗೆ ನಕ್ಷೆ",
-    navCompare: "ಹೋಲಿಕೆ",
-    navRestaurants: "ರೆಸ್ಟೋರೆಂಟ್",
-    navRealEstate: "ರಿಯಲ್ ಎಸ್ಟೇಟ್",
-    navBudget: "ಬಜೆಟ್",
-    navAbout: "ನಮ್ಮ ಬಗ್ಗೆ",
-    navContact: "ಸಂಪರ್ಕ",
-    toggleLangLabel: "English",
-    toggleLangAria: "Switch language to English",
-    openNav: "ನ್ಯಾವಿಗೇಶನ್ ತೆರೆಯಿರಿ",
-    loadingPage: "ಪುಟ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
-    loadingMap: "ನಕ್ಷೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
-    loadingRestaurants: "ರೆಸ್ಟೋರೆಂಟ್‌ಗಳ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
-    loadingProperties: "ಆಸ್ತಿಗಳ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
-    loadingPrices: "ಬೆಲೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ",
-    guideLabel: "ಬೆಂಗಳೂರು ಜೀವನ ವೆಚ್ಚ ಮಾರ್ಗದರ್ಶಿ",
-    sampleSuffix: " · ಮಾದರಿ ಬೆಲೆಗಳು",
-    heroTitle: "ಪ್ರದೇಶವಾರು ಜೀವನ ವೆಚ್ಚ",
-    heroSubtitle: "ಇಂದಿರಾನಗರದ 1BHK ನಿಂದ ಜಯನಗರದ ಮಸಾಲೆ ದೋಸೆವರೆಗೆ ಸ್ಥಳೀಯ ಬೆಲೆಗಳನ್ನು ಹೋಲಿಸಿ",
-    searchPlaceholder: "ಬಾಡಿಗೆ, ದೋಸೆ, ಮೆಟ್ರೋ ಹುಡುಕಿ…",
-    searchAria: "ವಸ್ತು ಅಥವಾ ವರ್ಗದ ಮೂಲಕ ಬೆಲೆಗಳನ್ನು ಹುಡುಕಿ",
-    voiceStart: "ಧ್ವನಿ ಮೂಲಕ ಹುಡುಕಿ",
-    voiceStop: "ಆಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ",
-    voiceListening: "ಆಲಿಸಲಾಗುತ್ತಿದೆ…",
-    clearFilters: "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ",
-    allAreas: "ಎಲ್ಲಾ ಪ್ರದೇಶಗಳು",
-    stat1Bhk: "1BHK ಬಾಡಿಗೆ (ಮಧ್ಯಮ/ಸರಾಸರಿ)",
-    stat2Bhk: "2BHK ಬಾಡಿಗೆ (ಮಧ್ಯಮ/ಸರಾಸರಿ)",
-    statMatching: "ಹೊಂದಾಣಿಕೆಯ ಬೆಲೆಗಳು",
-    statCategories: "ವರ್ಗಗಳು",
-    contributeTitle: "ಬೆಲೆಯನ್ನು ಸೇರಿಸಿ",
-    contributeSubtitle: "ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ನೀವು ಎಷ್ಟು ಪಾವತಿಸಿದಿರಿ?",
-    catAll: "ಎಲ್ಲಾ",
-    catHousing: "ವಸತಿ",
-    catFood: "ಆಹಾರ",
-    catTransportation: "ಸಾರಿಗೆ",
-    catUtilities: "ಬಿಲ್‌ಗಳು",
-    catEntertainment: "ಮನರಂಜನೆ",
-    catFitness: "ಫಿಟ್ನೆಸ್",
-    catHealthcare: "ಆರೋಗ್ಯ",
-    itemsUnit: "ವಸ್ತುಗಳು",
-    itemUnit: "ವಸ್ತು",
-    ofTotal: "ರಲ್ಲಿ",
-  },
-} as const;
-
-export type MessageKey = keyof typeof MESSAGES.en;
-
-export interface LanguageContextValue {
-  lang: Language;
-  setLang: (lang: Language) => void;
-  toggleLang: () => void;
-  t: (key: MessageKey) => string;
+export function isLanguage(code: string | null): code is Language {
+  return code !== null && Object.prototype.hasOwnProperty.call(languageNames, code);
 }
 
-export const LanguageContext = createContext<LanguageContextValue | null>(null);
+const labels = new Map((Object.keys(en) as MessageKey[]).map(key => [en[key].toLowerCase(), key]));
+labels.set("café", "cafe");
+labels.set("crowdsourced", "communityContribution");
+labels.set("seed baseline", "baseline");
+labels.set("transportation", "catTransportation");
+labels.set("fitness & lifestyle", "catFitness");
+labels.set("entertainment", "catEntertainment");
+labels.set("all areas", "allAreas");
 
-export function useLanguage(): LanguageContextValue {
-  const ctx = useContext(LanguageContext);
-  if (!ctx) {
-    return {
-      lang: "en",
-      setLang: () => {},
-      toggleLang: () => {},
-      t: (key) => MESSAGES.en[key],
-    };
-  }
-  return ctx;
+export function translator(lang: Language, messages: Messages) {
+  const t = (key: MessageKey) => messages[key];
+  // Translate known display values only. Keep API identifiers and proper names intact.
+  const label = (value: string): string => {
+    if (lang === "en") return value;
+    const key = labels.get(value.toLowerCase());
+    if (key) return t(key);
+    if (/^\d\s*(?:BHK|RK) Rent$/i.test(value)) return value.replace(/Rent$/i, t("rent"));
+    return value;
+  };
+  return { lang, t, label };
+}
+
+export type LanguageContextValue = ReturnType<typeof translator> & {
+  setLang: (lang: Language) => void;
+};
+
+export const LanguageContext = createContext<LanguageContextValue>({
+  ...translator("en", en),
+  setLang: () => {},
+});
+
+export function useLanguage() {
+  return useContext(LanguageContext);
 }

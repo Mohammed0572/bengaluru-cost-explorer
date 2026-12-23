@@ -140,7 +140,8 @@
     @apply font-display;
     letter-spacing: -0.035em;
   }
-  :lang(kn) :is(h1, h2, .font-display) {
+  html:not(:lang(en)) :is(h1, h2, .font-display) {
+    overflow-wrap: anywhere;
     letter-spacing: normal;
     line-height: 1.45;
   }

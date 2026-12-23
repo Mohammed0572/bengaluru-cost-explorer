@@ -8,7 +8,7 @@ import { StreetScene } from "./StreetScene";
 import { BudgetCheck } from "./BudgetCheck";
 
 export function AreaFinder({ guides, sample }: { guides: Guide[]; sample?: boolean }) {
-  const { t, lang } = useLanguage();
+  const { t, lang, label } = useLanguage();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<GuideFilter>("all");
   const [count, setCount] = useState(6);
@@ -16,17 +16,17 @@ export function AreaFinder({ guides, sample }: { guides: Guide[]; sample?: boole
   const filters: [GuideFilter, string][] = [
     ["all", t("catAll") + (lang === "en" ? " areas" : "")],
     ["rent", "1BHK " + t("upTo") + " ₹15,000"],
-    ["Purple", "Purple Line"], ["Green", "Green Line"],
+    ["Purple", t("purpleLine")], ["Green", t("greenLine")],
     ["meal", t("meal") + " " + t("upTo") + " ₹300"],
   ];
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0 max-w-full">
           <p className="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
             <Compass size={19} />{t("areasLabel")}{sample && t("sampleSuffix")}
           </p>
-          <h1 className="text-[clamp(2rem,3.7vw,3.125rem)] leading-tight font-[570]">{t("finderTitle")}</h1>
+          <h1 className="text-[clamp(2rem,3.7vw,3.125rem)] leading-tight font-[570] [overflow-wrap:anywhere]">{t("finderTitle")}</h1>
         </div>
         <BudgetCheck guides={guides} sample={sample} />
       </div>
@@ -58,10 +58,10 @@ export function AreaFinder({ guides, sample }: { guides: Guide[]; sample?: boole
                 <h2 className="flex items-center justify-between gap-2 text-[clamp(1.25rem,2vw,1.625rem)] leading-tight font-[570] [overflow-wrap:anywhere] group-hover:text-primary">
                   {guide.name}<ArrowUpRight className="size-5 shrink-0" />
                 </h2>
-                <p className="mt-3 mb-2 min-h-12 flex-1 text-muted-foreground">{lang === "kn" && guide.profile ? guide.profile.kannada : guide.summary}</p>
+                <p className="mt-3 mb-2 min-h-12 flex-1 text-muted-foreground">{guide.summary.split(" · ").map(label).join(" · ")}</p>
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   {guide.metro ? <TrainFront size={18} /> : <MapPin size={18} />}
-                  {[guide.metro && guide.metro + " Line", guide.profile?.zone ?? "Bengaluru"].filter(Boolean).join(" · ")}
+                  {[guide.metro && label(guide.metro + " Line"), label(guide.profile?.zone ?? "Bengaluru")].filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-2 border-t pt-4">
                   <div>
@@ -88,7 +88,7 @@ export function AreaFinder({ guides, sample }: { guides: Guide[]; sample?: boole
         </button>
       )}
       <p className="mt-4 text-sm text-muted-foreground">
-        {lang === "kn" ? "* ಐದಕ್ಕಿಂತ ಕಡಿಮೆ ಮಾದರಿಗಳು. — ಸ್ಥಳೀಯ ಬಾಡಿಗೆ ಮಾಹಿತಿ ಇಲ್ಲ." : "* Fewer than five observations. A dash means no local 1BHK or 2BHK rent. Meal prices are examples from the listed restaurants or local dining data."}
+        {t("finderNote")}
       </p>
     </section>
   );

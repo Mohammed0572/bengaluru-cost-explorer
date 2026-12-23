@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -67,6 +68,7 @@ function FocusArea({ area }: { area: string }) {
 }
 
 export default function ExploreMap() {
+  const { t, label, lang } = useLanguage();
   const { items, sample, loading } = useCostData();
   const [params, setParams] = useSearchParams();
   const selected = params.get("area") ?? "";
@@ -164,24 +166,24 @@ export default function ExploreMap() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">Neighborhood finder{sample && " · Sample prices"}</p>
+        <p className="text-sm font-medium text-primary">{t("neighborhoodFinder")}{sample && t("sampleSuffix")}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-4xl font-[570] lg:text-5xl">Bengaluru rent map</h1>
-          <Link to="/" className="font-semibold text-primary">Browse neighbourhoods →</Link>
+          <h1 className="text-4xl font-[570] lg:text-5xl">{t("bengaluruRentMap")}</h1>
+          <Link to="/" className="font-semibold text-primary">{t("browseNeighbourhoods")}</Link>
         </div>
         <p className="text-muted-foreground">
-          Select a rent marker to see the local guide. Turn off BBMP wards to see street names.
+          {t("mapInstructions")}
         </p>
       </header>
 
       <section className="grid gap-4 rounded-xl border bg-card p-5 lg:grid-cols-[200px_1fr_auto] lg:items-end">
         <div className="space-y-2">
-          <label htmlFor="explore-housing" className="text-sm text-muted-foreground">Housing type</label>
+          <label htmlFor="explore-housing" className="text-sm text-muted-foreground">{t("housingType")}</label>
           <Select value={housing} onValueChange={setHousing}>
             <SelectTrigger id="explore-housing"><SelectValue /></SelectTrigger>
             <SelectContent>
               {HOUSING_TYPES.map((type) => (
-                <SelectItem key={type} value={type}>{type}</SelectItem>
+                <SelectItem key={type} value={type}>{label(type)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -190,13 +192,13 @@ export default function ExploreMap() {
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
             <label htmlFor="explore-budget" className="text-muted-foreground">
-              Max monthly {includeEssentials ? "budget" : "rent"}
+              {t(includeEssentials ? "maxMonthlyBudget" : "maxMonthlyRent")}
             </label>
             <span className="font-medium tabular-nums">{formatInr(budget)}</span>
           </div>
           <Slider
             id="explore-budget"
-            aria-label="Max monthly budget"
+            aria-label={t("maxMonthlyBudget")}
             value={[budget]}
             min={5000}
             max={200000}
@@ -213,7 +215,7 @@ export default function ExploreMap() {
             size="sm"
             onClick={() => setIncludeEssentials((prev) => !prev)}
           >
-            {includeEssentials ? "Including essentials" : "Rent only"}
+            {label(includeEssentials ? "Including essentials" : "Rent only")}
           </Button>
           <Button
             type="button"
@@ -222,7 +224,7 @@ export default function ExploreMap() {
             size="sm"
             onClick={() => setHideThinSamples((prev) => !prev)}
           >
-            {hideThinSamples ? "Hiding n < 5" : "Show all samples"}
+            {label(hideThinSamples ? "Hiding n < 5" : "Show all samples")}
           </Button>
           <Button
             type="button"
@@ -231,7 +233,7 @@ export default function ExploreMap() {
             size="sm"
             onClick={() => setShowMetro((prev) => !prev)}
           >
-            {showMetro ? "Metro on" : "Show Metro"}
+            {label(showMetro ? "Metro on" : "Show Metro")}
           </Button>
           <Button
             type="button"
@@ -240,7 +242,7 @@ export default function ExploreMap() {
             size="sm"
             onClick={() => setShowWards((prev) => !prev)}
           >
-            {showWards ? "BBMP wards on" : "Show BBMP wards"}
+            {label(showWards ? "BBMP wards on" : "Show BBMP wards")}
           </Button>
         </div>
       </section>
@@ -249,7 +251,7 @@ export default function ExploreMap() {
         {(["fits", "stretch", "over"] as const).map((status) => (
           <span key={status} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-medium ${STATUS_STYLE[status].badge}`}>
             <span className="size-2 rounded-full" style={{ backgroundColor: STATUS_STYLE[status].color }} />
-            {STATUS_STYLE[status].label}: {counts[status]}
+            {label(STATUS_STYLE[status].label)}: {counts[status]}
           </span>
         ))}
         {showMetro && (
@@ -281,7 +283,7 @@ export default function ExploreMap() {
             zoom={11}
             scrollWheelZoom
             className="rent-map h-[420px] w-full lg:h-[560px]"
-            aria-label="Bengaluru affordability map"
+            aria-label={t("bengaluruRentMap")}
           >
             <FocusArea area={current?.area ?? ""} />
             {(!showWards || wardsError) && <TileLayer
@@ -325,7 +327,7 @@ export default function ExploreMap() {
                     >
                       <Popup>
                         <div className="text-xs">
-                          <p className="font-semibold">{style.label}</p>
+                          <p className="font-semibold">{label(style.label)}</p>
                           <p>{line.name}</p>
                         </div>
                       </Popup>
@@ -347,7 +349,7 @@ export default function ExploreMap() {
                     <Popup>
                       <div className="text-xs">
                         <p className="font-semibold">{station.name}</p>
-                        <p className="text-neutral-600">Namma Metro station</p>
+                        <p className="text-neutral-600">{t("nammaMetroStation")}</p>
                       </div>
                     </Popup>
                   </CircleMarker>
@@ -384,32 +386,32 @@ export default function ExploreMap() {
                     <div className="min-w-52 space-y-2 text-xs">
                       <div>
                         <p className="text-sm font-semibold">{row.area}</p>
-                        <p className="text-neutral-600">{housing} · {style.label}</p>
+                        <p className="text-neutral-600">{label(housing)} · {label(style.label)}</p>
                       </div>
                       <div className="space-y-1 border-t pt-2">
-                        <p><span className="font-medium">{row.isMedian ? "Median rent" : "Avg rent"}:</span> {formatInr(row.rentMedian)}/mo</p>
+                        <p><span className="font-medium">{t(row.isMedian ? "medianRent" : "averageRent")}:</span> {formatInr(row.rentMedian)}/ {t("month")}</p>
                         {row.rentP25 != null && row.rentP75 != null && (
                           <p><span className="font-medium">IQR (p25–p75):</span> {formatInr(row.rentP25)}–{formatInr(row.rentP75)}</p>
                         )}
                         {includeEssentials && row.essentialsEstimate > 0 && (
-                          <p><span className="font-medium">Est. total:</span> {formatInr(row.estimatedTotal)}/mo</p>
+                          <p><span className="font-medium">{t("totalEstimate")}</span> {formatInr(row.estimatedTotal)}/ {t("month")}</p>
                         )}
                         {row.sampleSize != null && (
                           <p>
-                            <span className="font-medium">Sample:</span> n={row.sampleSize}
-                            {row.thinSample ? " (thin)" : ""}
+                            <span className="font-medium">{t("sample")}</span> n={row.sampleSize}
+                            {row.thinSample ? " · " + t("rentSample") : ""}
                           </p>
                         )}
-                        {row.observedAt && <p><span className="font-medium">As of:</span> {row.observedAt}</p>}
+                        {row.observedAt && <p><span className="font-medium">{t("asOf")}</span> {row.observedAt}</p>}
                         {nearest && (
-                          <p><span className="font-medium">Nearest metro:</span> {nearest.station.name} (~{nearest.distanceKm} km)</p>
+                          <p><span className="font-medium">{t("nearestMetro")}</span> {nearest.station.name} (~{nearest.distanceKm} km)</p>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-2 border-t pt-2 font-medium">
-                        <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}`}>Guide</Link>
-                        <Link className="underline" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>Compare</Link>
-                        <Link className="underline" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
-                        <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>Add price</Link>
+                        <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}`}>{t("guide")}</Link>
+                        <Link className="underline" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>{t("navCompare")}</Link>
+                        <Link className="underline" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>{t("navBudget")}</Link>
+                        <Link className="underline" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>{t("addPrice")}</Link>
                       </div>
                     </div>
                   </Popup>
@@ -418,7 +420,7 @@ export default function ExploreMap() {
             })}
           </MapContainer>
           <p className="border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-            Neighbourhood centres · * Fewer than five observations.
+            {t("centres")}
             {showWards && " BBMP wards · DataMeet (CC BY-SA 2.5 India)."}
             {showMetro && " Dashed lines indicate under-construction/planned corridors (source snapshot: geohacker/namma-metro)."}
           </p>
@@ -429,27 +431,27 @@ export default function ExploreMap() {
             <section className="space-y-3 border-b bg-muted/40 p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-2xl font-semibold">{current.area}</h2>
-                <button className="text-sm text-primary" onClick={() => setHousing(housing)}>Clear</button>
+                <button className="text-sm text-primary" onClick={() => setHousing(housing)}>{t("clear")}</button>
               </div>
-              {profile && <p className="text-sm text-muted-foreground">{profile.intro}</p>}
-              <p className="font-display text-2xl">{formatInr(current.rentMedian)} <span className="font-sans text-sm">/ month · {housing}</span></p>
+              {profile && <p className="text-sm text-muted-foreground">{lang === "en" ? profile.intro : lang === "kn" ? profile.kannada : label(profile.summary)}</p>}
+              <p className="font-display text-2xl">{formatInr(current.rentMedian)} <span className="font-sans text-sm">/ {t("month")} · {label(housing)}</span></p>
               {profile?.places.map(([name, , price]) => (
-                <p key={name} className="flex justify-between gap-2 text-sm"><span>{name}</span><span className="shrink-0">{formatInr(price)} for two</span></p>
+                <p key={name} className="flex justify-between gap-2 text-sm"><span>{name}</span><span className="shrink-0">{formatInr(price)} {t("forTwo")}</span></p>
               ))}
               <div className="flex flex-wrap items-center gap-4 font-semibold">
-                <Link className="rounded-lg bg-saffron px-4 py-2 text-stone-900" to={`/?area=${encodeURIComponent(current.area)}`}>Local guide →</Link>
-                <Link className="text-primary" to={`/lifestyle?area=${encodeURIComponent(current.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
+                <Link className="rounded-lg bg-saffron px-4 py-2 text-stone-900" to={`/?area=${encodeURIComponent(current.area)}`}>{t("localGuide")}</Link>
+                <Link className="text-primary" to={`/lifestyle?area=${encodeURIComponent(current.area)}&housing=${encodeURIComponent(housing)}`}>{t("navBudget")}</Link>
               </div>
             </section>
           )}
-          {selected && !current && <p className="p-4 text-sm">No matching {housing} record for {selected}.</p>}
+          {selected && !current && <p className="p-4 text-sm">{selected} · {label(housing)} · {t("noData")}</p>}
           <div className="sticky top-0 border-b bg-card px-4 py-3">
-            <h2 className="font-medium">Ranked neighborhoods ({ranked.length})</h2>
-            <p className="text-xs text-muted-foreground">Sorted lowest to highest monthly cost</p>
+            <h2 className="font-medium">{t("rankedNeighborhoods")} ({ranked.length})</h2>
+            <p className="text-xs text-muted-foreground">{t("sortedLowestToHighestMonthlyCost")}</p>
           </div>
           {ranked.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
-              No neighborhoods have recorded {housing} prices matching this filter.
+              {label(housing)} · {t("noAreas")}
             </p>
           ) : (
             <ul className="divide-y">
@@ -466,27 +468,27 @@ export default function ExploreMap() {
                         <p className="text-xs text-muted-foreground">
                           {row.rentP25 != null && row.rentP75 != null
                             ? `IQR ${formatInr(row.rentP25)}–${formatInr(row.rentP75)}`
-                            : "Single estimate"}
+                            : t("singleEstimate")}
                           {row.sampleSize != null && ` · n=${row.sampleSize}`}
                         </p>
                         {nearest && (
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            Metro: {nearest.station.name} (~{nearest.distanceKm} km)
+                            {t("metro")} · {nearest.station.name} (~{nearest.distanceKm} km)
                           </p>
                         )}
                       </div>
                       <div className="text-right">
                         <p className="font-medium tabular-nums">{formatInr(row.estimatedTotal)}</p>
                         <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium ${style.badge}`}>
-                          {row.headroom >= 0 ? `${formatInr(row.headroom)} left` : `${formatInr(-row.headroom)} over`}
+                          {formatInr(Math.abs(row.headroom))} {t(row.headroom >= 0 ? "remaining" : "overBudget")}
                         </span>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}`}>Guide</Link>
-                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>Compare</Link>
-                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>Budget</Link>
-                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>Add price</Link>
+                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}`}>{t("guide")}</Link>
+                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/area-battle?a=${encodeURIComponent(row.area)}`}>{t("navCompare")}</Link>
+                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/lifestyle?area=${encodeURIComponent(row.area)}&housing=${encodeURIComponent(housing)}`}>{t("navBudget")}</Link>
+                      <Link className="underline underline-offset-4 hover:text-foreground" to={`/?area=${encodeURIComponent(row.area)}#contribute`}>{t("addPrice")}</Link>
                     </div>
                   </li>
                 );

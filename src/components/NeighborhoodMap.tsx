@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
@@ -32,6 +33,7 @@ function FitMapBounds({ positions }: { positions: [number, number][] }) {
 }
 
 export default function NeighborhoodMap({ listings }: { listings: MapListing[] }) {
+  const { t, lang } = useLanguage();
   const markers = useMemo(() => {
     const groups = new Map<string, { location: string; position: [number, number]; listings: MapListing[] }>();
     listings.forEach((listing) => {
@@ -56,7 +58,7 @@ export default function NeighborhoodMap({ listings }: { listings: MapListing[] }
         zoom={11}
         scrollWheelZoom
         className="h-[420px] w-full bg-muted sm:h-[520px]"
-        aria-label="Map of Bengaluru listings"
+        aria-label={t("map")}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -67,7 +69,7 @@ export default function NeighborhoodMap({ listings }: { listings: MapListing[] }
           <Marker key={group.key} position={group.position} icon={markerIcon(group.listings.length)}>
             <Popup>
               <div className="min-w-48 space-y-2">
-                <p className="font-semibold">{group.location} · {group.listings.length} {group.listings.length === 1 ? "listing" : "listings"}</p>
+                <p className="font-semibold">{group.location} · {group.listings.length} {lang === "en" && group.listings.length === 1 ? "listing" : t("listings")}</p>
                 <ul className="max-h-48 space-y-2 overflow-y-auto text-xs">
                   {group.listings.slice(0, 12).map((listing, index) => (
                     <li key={`${listing.title}-${index}`} className="border-t pt-1">
@@ -76,14 +78,14 @@ export default function NeighborhoodMap({ listings }: { listings: MapListing[] }
                     </li>
                   ))}
                 </ul>
-                {group.listings.length > 12 && <p className="text-xs">Showing 12 of {group.listings.length}; use List view for all.</p>}
+                {group.listings.length > 12 && <p className="text-xs">12 / {group.listings.length} · {t("mapAll")}</p>}
               </div>
             </Popup>
           </Marker>
         ))}
       </MapContainer>
       <p className="border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-        Pins mark neighborhoods or stored coordinates. Select a pin to browse its listings.
+        {t("mapHint")}
       </p>
     </div>
   );

@@ -70,11 +70,11 @@ function PriceExplorer({ items, area, areas, select, refetch }: {
   select: (name: string) => void;
   refetch: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, label } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
   const areaItems = filterPrices(items, area, "");
-  const searched = filterPrices(items, area, search);
+  const searched = filterPrices(items, area, search, label);
   const filtered = selectedCategory === "All"
     ? searched
     : searched.filter((item) => item.category === selectedCategory);
@@ -130,7 +130,7 @@ function PriceExplorer({ items, area, areas, select, refetch }: {
 
       <RecentContributions items={filtered} />
       <p className="text-xs text-muted-foreground">
-        <a className="underline" href="https://rentwise.devshipit.com">RentWise Bangalore Rent Index</a> · CC BY 4.0 · Neighbourhood summaries use the latest available records.
+        <a className="underline" href="https://rentwise.devshipit.com">RentWise Bangalore Rent Index</a> · CC BY 4.0 · {t("recordsHint")}
       </p>
     </>
   );

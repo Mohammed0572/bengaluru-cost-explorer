@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -24,6 +25,7 @@ const PRESETS = [
 ] as const;
 
 export default function LifestyleCalculator() {
+  const { t, label } = useLanguage();
   const { toast } = useToast();
   const { items: rawItems, sample, loading } = useCostData();
   const data = useMemo(() => latestCostSnapshots(rawItems), [rawItems]);
@@ -73,7 +75,7 @@ export default function LifestyleCalculator() {
       preferred.p25_price != null && preferred.p75_price != null && preferred.p25_price > 0 && preferred.p75_price > preferred.p25_price
         ? `IQR (p25–p75) ${formatInr(preferred.p25_price)}–${formatInr(preferred.p75_price)}`
         : preferred.min_price != null && preferred.max_price != null && preferred.min_price > 0 && preferred.max_price > preferred.min_price
-          ? `Range ${formatInr(preferred.min_price)}–${formatInr(preferred.max_price)}`
+          ? `${t("range")} ${formatInr(preferred.min_price)}–${formatInr(preferred.max_price)}`
           : null;
     return {
       local: true,
@@ -131,18 +133,19 @@ export default function LifestyleCalculator() {
     { name: "Healthcare", value: Math.round(totalHealth) },
   ].filter((item) => item.value > 0);
 
+  const localizedBreakdown = breakdown.map(item => ({ ...item, name: label(item.name) }));
   const totalCost = breakdown.reduce((acc, curr) => acc + curr.value, 0);
   const income = Number(incomeInput) > 0 ? Number(incomeInput) : null;
   const rentToIncome = income && baseRent != null ? Math.round((baseRent / income) * 100) : null;
   const savings = income != null ? income - totalCost : null;
 
   const copySummary = () => {
-    const text = `Bengaluru budget · ${area} · ${housing}${sample ? " (sample prices)" : ""}\nEstimated monthly cost ${formatInr(totalCost)}${baseRent === null ? " (rent excluded)" : ""}\n` +
-      (savings !== null ? `Estimated savings: ${formatInr(savings)} / month\n` : "") +
+    const text = `${t("bengaluru")} · ${t("navBudget")} · ${label(area)} · ${label(housing)}${sample ? t("sampleSuffix") : ""}\n${t("estimatedMonthlyCost")} ${formatInr(totalCost)}${baseRent === null ? " · " + t("rentExcludedForThisHousingChoice") : ""}\n` +
+      (savings !== null ? `${t("savings")} ${formatInr(savings)} / ${t("month")}\n` : "") +
       `\n` +
-      breakdown.map((b) => `- ${b.name}: ${formatInr(b.value)}`).join("\n");
+      localizedBreakdown.map((b) => `- ${b.name}: ${formatInr(b.value)}`).join("\n");
     navigator.clipboard.writeText(text);
-    toast({ title: "Copied", description: "Summary copied to clipboard" });
+    toast({ title: t("copied"), description: t("summaryCopiedToClipboard") });
   };
 
   const downloadCsv = () => {
@@ -168,17 +171,17 @@ export default function LifestyleCalculator() {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div className="space-y-2">
-        <p className="text-sm font-medium text-primary">Budget planning{sample && " · Sample prices"}</p>
+        <p className="text-sm font-medium text-primary">{t("budgetPlanning")}{sample && t("sampleSuffix")}</p>
         <h1 className="text-3xl font-medium tracking-tight">
-          Build a Bengaluru budget
+          {t("buildABengaluruBudget")}
         </h1>
         <p className="text-muted-foreground max-w-2xl">
-          Estimate monthly spending on rent, meals, transport, and leisure. Selections stay synced to the URL for easy sharing.
+          {t("budgetIntro")}
         </p>
       </div>
 
-      <section className="flex flex-wrap items-center gap-2" aria-label="Lifestyle presets">
-        <span className="mr-1 text-xs font-medium text-muted-foreground">Presets:</span>
+      <section className="flex flex-wrap items-center gap-2" aria-label={t("lifestylePresets")}>
+        <span className="mr-1 text-xs font-medium text-muted-foreground">{t("lifestylePresets")}</span>
         {PRESETS.map((preset) => (
           <Button
             key={preset.id}
@@ -187,7 +190,7 @@ export default function LifestyleCalculator() {
             size="sm"
             onClick={() => applyPreset(preset)}
           >
-            {preset.label}
+            {label(preset.label)}
           </Button>
         ))}
       </section>
@@ -197,16 +200,16 @@ export default function LifestyleCalculator() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base font-medium">Neighborhood</CardTitle>
+                <CardTitle className="text-base font-medium">{t("neighborhood")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <Select value={area} onValueChange={(v) => updateParam("area", v)}>
-                  <SelectTrigger aria-label="Neighborhood" className="w-full">
-                    <SelectValue placeholder="Select neighborhood" />
+                  <SelectTrigger aria-label={t("neighborhood")} className="w-full">
+                    <SelectValue placeholder={t("neighborhood")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {!uniqueAreas.length && <SelectItem value="All Areas">All neighborhoods</SelectItem>}
-                    {uniqueAreas.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+                    {!uniqueAreas.length && <SelectItem value="All Areas">{t("allAreas")}</SelectItem>}
+                    {uniqueAreas.map((a) => <SelectItem key={a} value={a}>{label(a)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </CardContent>
@@ -214,15 +217,15 @@ export default function LifestyleCalculator() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base font-medium">Monthly income (optional)</CardTitle>
+                <CardTitle className="text-base font-medium">{t("income")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <Input
                   type="number"
                   min={0}
                   step={5000}
-                  aria-label="Monthly take-home income in rupees"
-                  placeholder="e.g. 85000"
+                  aria-label={t("income")}
+                  placeholder={t("incomeHint")}
                   value={incomeInput}
                   onChange={(e) => {
                     setIncomeInput(e.target.value);
@@ -234,7 +237,7 @@ export default function LifestyleCalculator() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">Housing preference</h3>
+            <h3 className="text-lg font-medium">{t("housingPreference")}</h3>
             <div className="grid grid-cols-2 gap-3">
               {HOUSING_OPTIONS.map((opt) => {
                 const cost = budgetPrice(data, area, "Housing", opt, "month");
@@ -246,8 +249,8 @@ export default function LifestyleCalculator() {
                     onClick={() => updateParam("housing", opt)}
                     className={`w-full rounded-lg border p-4 text-left transition-colors ${isSelected ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}
                   >
-                    <div className="font-medium">{opt}</div>
-                    <div className="text-sm text-muted-foreground mt-1">{cost !== null ? `${formatInr(cost)} / month` : "No rent data"}</div>
+                    <div className="font-medium">{label(opt)}</div>
+                    <div className="text-sm text-muted-foreground mt-1">{cost !== null ? `${formatInr(cost)} / ${t("month")}` : t("noRent")}</div>
                   </button>
                 );
               })}
@@ -255,38 +258,38 @@ export default function LifestyleCalculator() {
           </div>
 
           <div className="space-y-6">
-            <h3 className="text-lg font-medium">Everyday choices</h3>
+            <h3 className="text-lg font-medium">{t("everydayChoices")}</h3>
 
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Utensils className="w-4 h-4" /> Dining out</span>
-                <span className="text-muted-foreground">{["Cook at home", "Weekends only", "Twice a week", "Every other day", "Daily delivery"][eatingOut]}</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 text-sm">
+                <span className="font-medium flex items-center gap-2"><Utensils className="w-4 h-4" /> {t("diningOut")}</span>
+                <span className="text-muted-foreground">{label(["Cook at home", "Weekends only", "Twice a week", "Every other day", "Daily delivery"][eatingOut])}</span>
               </div>
-              <Slider aria-label="Dining out" value={[eatingOut]} max={4} step={1} onValueChange={(v) => setEatingOut(v[0])} />
+              <Slider aria-label={t("diningOut")} value={[eatingOut]} max={4} step={1} onValueChange={(v) => setEatingOut(v[0])} />
             </div>
 
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Car className="w-4 h-4" /> Transport</span>
-                <span className="text-muted-foreground">{["Bus/Metro", "Occasional auto", "Regular cabs", "Own vehicle"][transport]}</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 text-sm">
+                <span className="font-medium flex items-center gap-2"><Car className="w-4 h-4" /> {t("catTransportation")}</span>
+                <span className="text-muted-foreground">{label(["Bus/Metro", "Occasional auto", "Regular cabs", "Own vehicle"][transport])}</span>
               </div>
-              <Slider aria-label="Transport" value={[transport]} max={3} step={1} onValueChange={(v) => setTransport(v[0])} />
+              <Slider aria-label={t("catTransportation")} value={[transport]} max={3} step={1} onValueChange={(v) => setTransport(v[0])} />
             </div>
 
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Dumbbell className="w-4 h-4" /> Fitness</span>
-                <span className="text-muted-foreground">{["Home/Park", "Budget Gym", "Premium Club"][fitness]}</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 text-sm">
+                <span className="font-medium flex items-center gap-2"><Dumbbell className="w-4 h-4" /> {t("catFitness")}</span>
+                <span className="text-muted-foreground">{label(["Home/Park", "Budget Gym", "Premium Club"][fitness])}</span>
               </div>
-              <Slider aria-label="Fitness" value={[fitness]} max={2} step={1} onValueChange={(v) => setFitness(v[0])} />
+              <Slider aria-label={t("catFitness")} value={[fitness]} max={2} step={1} onValueChange={(v) => setFitness(v[0])} />
             </div>
 
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-sm">
-                <span className="font-medium flex items-center gap-2"><Film className="w-4 h-4" /> Entertainment</span>
-                <span className="text-muted-foreground">{["Homebody", "Movies", "Movies + Pubs", "Frequent nights out"][entertainment]}</span>
+              <div className="flex flex-wrap justify-between items-center gap-2 text-sm">
+                <span className="font-medium flex items-center gap-2"><Film className="w-4 h-4" /> {t("entertainment")}</span>
+                <span className="text-muted-foreground">{label(["Homebody", "Movies", "Movies + Pubs", "Frequent nights out"][entertainment])}</span>
               </div>
-              <Slider aria-label="Entertainment" value={[entertainment]} max={3} step={1} onValueChange={(v) => setEntertainment(v[0])} />
+              <Slider aria-label={t("entertainment")} value={[entertainment]} max={3} step={1} onValueChange={(v) => setEntertainment(v[0])} />
             </div>
           </div>
         </div>
@@ -294,7 +297,7 @@ export default function LifestyleCalculator() {
         <div className="min-w-0 self-start lg:sticky lg:top-6">
           <Card>
             <CardHeader className="pb-2">
-              <CardDescription>Estimated monthly cost</CardDescription>
+              <CardDescription>{t("estimatedMonthlyCost")}</CardDescription>
               <CardTitle className="mt-2 text-4xl font-medium text-primary tabular-nums">
                 {formatInr(totalCost)}
               </CardTitle>
@@ -304,25 +307,25 @@ export default function LifestyleCalculator() {
               <p className="text-xs text-muted-foreground">
                 {rentConfidence.local
                   ? [
-                      `Using local ${area} ${housing} prices`,
+                      `${t("localPrices")} · ${label(area)} · ${label(housing)}`,
                       rentConfidence.range,
                       rentConfidence.sampleSize != null && `n=${rentConfidence.sampleSize}`,
-                      rentConfidence.observedAt && `as of ${rentConfidence.observedAt}`,
+                      rentConfidence.observedAt && rentConfidence.observedAt,
                     ].filter(Boolean).join(" · ")
-                  : `No local ${housing} record in ${area} — falling back to citywide average where available.`}
+                  : `${label(area)} · ${label(housing)} · ${t("cityFallback")}`}
               </p>
-              {baseRent === null && <p className="text-sm text-primary">Rent excluded for this housing choice</p>}
+              {baseRent === null && <p className="text-sm text-primary">{t("rentExcludedForThisHousingChoice")}</p>}
 
               {income !== null && (
                 <div className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
                   <div>
-                    <p className="text-xs text-muted-foreground">Rent-to-income</p>
+                    <p className="text-xs text-muted-foreground">{t("renttoincome")}</p>
                     <p className="mt-0.5 font-medium tabular-nums">
                       {rentToIncome != null ? `${rentToIncome}%` : "—"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Est. monthly savings</p>
+                    <p className="text-xs text-muted-foreground">{t("savings")}</p>
                     <p className={`mt-0.5 font-medium tabular-nums ${savings != null && savings < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
                       {savings != null ? formatInr(savings) : "—"}
                     </p>
@@ -335,7 +338,7 @@ export default function LifestyleCalculator() {
                   <PieChart>
                     <Pie
                       isAnimationActive={false}
-                      data={breakdown}
+                      data={localizedBreakdown}
                       cx="50%"
                       cy="50%"
                       innerRadius={70}
@@ -362,7 +365,7 @@ export default function LifestyleCalculator() {
               </div>
 
               <div className="divide-y">
-                {breakdown.map((item, i) => (
+                {localizedBreakdown.map((item, i) => (
                   <div key={item.name} className="flex justify-between items-center gap-2 py-3 text-sm">
                     <div className="flex items-center gap-3">
                       <div className="size-2 shrink-0 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
@@ -375,10 +378,10 @@ export default function LifestyleCalculator() {
 
               <div className="grid grid-cols-2 gap-2">
                 <Button onClick={copySummary} className="h-11 rounded-md">
-                  <Copy className="w-4 h-4" /> Copy breakdown
+                  <Copy className="w-4 h-4" /> {t("copyBreakdown")}
                 </Button>
                 <Button variant="outline" onClick={downloadCsv} className="h-11 rounded-md">
-                  <Download className="w-4 h-4" /> Export CSV
+                  <Download className="w-4 h-4" /> {t("exportCSV")}
                 </Button>
               </div>
             </CardContent>

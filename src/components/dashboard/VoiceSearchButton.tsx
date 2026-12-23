@@ -62,7 +62,7 @@ export function VoiceSearchButton({
     if (!Ctor) return;
 
     const recognition = new Ctor();
-    recognition.lang = lang === "kn" ? "kn-IN" : "en-IN";
+    recognition.lang = `${lang}-IN`;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
@@ -75,15 +75,8 @@ export function VoiceSearchButton({
     recognition.onerror = (event) => {
       if (event.error !== "aborted") {
         toast({
-          title: lang === "kn" ? "ಧ್ವನಿ ಹುಡುಕಾಟ ವಿಫಲವಾಗಿದೆ" : "Voice search unavailable",
-          description:
-            event.error === "not-allowed"
-              ? lang === "kn"
-                ? "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿಯನ್ನು ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
-                : "Please allow microphone access and try again."
-              : lang === "kn"
-                ? "ಯಾವುದೇ ಮಾತು ಪತ್ತೆಯಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
-                : "Could not catch that. Please try again.",
+          title: t("voiceError"),
+          description: t(event.error === "not-allowed" ? "microphone" : "voiceRetry"),
           variant: "destructive",
         });
       }

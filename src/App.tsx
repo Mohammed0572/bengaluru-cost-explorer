@@ -22,8 +22,8 @@ const RealEstate = lazy(() => import("./pages/RealEstate"));
 const queryClient = new QueryClient();
 
 const App = () => (
-  <LanguageProvider>
-    <QueryClientProvider client={queryClient}>
+  <QueryClientProvider client={queryClient}>
+    <LanguageProvider>
       <Toaster />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
@@ -44,8 +44,8 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
-    </QueryClientProvider>
-  </LanguageProvider>
+    </LanguageProvider>
+  </QueryClientProvider>
 );
 
 export default App;

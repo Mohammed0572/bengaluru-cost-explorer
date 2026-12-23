@@ -1,37 +1,39 @@
+import { useLanguage } from "@/lib/i18n-context";
 export default function TermsAndConditions() {
+  const { t } = useLanguage();
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-medium tracking-tight mb-2">Terms & Conditions</h1>
-        <p className="text-muted-foreground">Last updated: May 2026</p>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">{t("termsTitle")}</h1>
+        <p className="text-muted-foreground">{t("policyDate")}</p>
       </div>
       
       <div className="space-y-6 text-sm text-foreground/80 leading-relaxed">
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">1. Acceptance of Terms</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("acceptance")}</h2>
           <p>
-            By accessing and using Cost of Living in Bengaluru, you accept and agree to be bound by the terms and provision of this agreement.
+            {t("acceptanceInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">2. User Contributions</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("userPrices")}</h2>
           <p>
-            Users can submit pricing data to our platform. By doing so, you grant us the right to use, modify, and display this data publicly. You agree not to submit false, misleading, or malicious data that could harm the integrity of the platform.
+            {t("userPricesInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">3. Free Use</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("freeUse")}</h2>
           <p>
-            This platform is provided entirely free of charge for the benefit of the community. We do not guarantee the accuracy, completeness, or usefulness of any information on the site.
+            {t("freeUseInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">4. Limitation of Liability</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("liability")}</h2>
           <p>
-            In no event shall Cost of Living in Bengaluru be liable for any direct, indirect, incidental, or consequential damages resulting from the use or inability to use the service.
+            {t("liabilityInfo")}
           </p>
         </section>
       </div>

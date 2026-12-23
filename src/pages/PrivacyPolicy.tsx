@@ -1,37 +1,39 @@
+import { useLanguage } from "@/lib/i18n-context";
 export default function PrivacyPolicy() {
+  const { t } = useLanguage();
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-medium tracking-tight mb-2">Privacy Policy</h1>
-        <p className="text-muted-foreground">Last updated: May 2026</p>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">{t("privacyTitle")}</h1>
+        <p className="text-muted-foreground">{t("policyDate")}</p>
       </div>
       
       <div className="space-y-6 text-sm text-foreground/80 leading-relaxed">
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">1. Information We Collect</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("collected")}</h2>
           <p>
-            Cost of Living in Bengaluru is a crowdsourced platform. We collect the data you voluntarily submit regarding the cost of living (prices, items, areas). If you create an account, we may collect your email address and name to authenticate you securely via our third-party provider (Supabase).
+            {t("collectedInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">2. How We Use Your Information</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("usage")}</h2>
           <p>
-            The pricing data you submit is anonymized and aggregated to display average costs to other users. Your email address and personal information are strictly used for account security and are never sold or shared with external marketing agencies.
+            {t("usageInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">3. Data Security</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("dataSafety")}</h2>
           <p>
-            We implement industry-standard security measures to protect your personal information. However, please remember that no method of transmission over the Internet is 100% secure.
+            {t("dataSafetyInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">4. Contact Us</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("policyContact")}</h2>
           <p>
-            If you have any questions about this Privacy Policy, please contact us via the Contact page or email us directly at the provided support address.
+            {t("policyContactInfo")}
           </p>
         </section>
       </div>

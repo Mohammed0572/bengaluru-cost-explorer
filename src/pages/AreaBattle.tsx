@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -20,7 +21,7 @@ type ComparisonRow = {
 
 type LeaderboardSort = "rk1" | "bhk1" | "bhk2" | "bhk3" | "bhk4" | "records";
 
-const summaryFor = (matching: CostItem[]) => {
+const summaryFor = (matching: CostItem[], t: ReturnType<typeof useLanguage>["t"]) => {
   const count = matching.length;
   const price = meanPrice(matching);
   const p25s = matching.map((m) => m.p25_price).filter((v): v is number => v != null && v > 0);
@@ -32,11 +33,11 @@ const summaryFor = (matching: CostItem[]) => {
   const spread = p25s.length && p75s.length && Math.min(...p25s) !== Math.max(...p75s)
     ? `IQR ${formatInr(Math.min(...p25s))}–${formatInr(Math.max(...p75s))}`
     : mins.length && maxs.length && Math.min(...mins) !== Math.max(...maxs)
-      ? `range ${formatInr(Math.min(...mins))}–${formatInr(Math.max(...maxs))}`
+      ? `${t("range")} ${formatInr(Math.min(...mins))}–${formatInr(Math.max(...maxs))}`
       : null;
   const nTotal = samples.length ? samples.reduce((sum, n) => sum + n, 0) : null;
   const meta = [
-    count === 0 ? "0 records" : `${hasMedian ? "Median" : "Avg"} · ${count} ${count === 1 ? "record" : "records"}`,
+    count === 0 ? t("noData") : `${t(hasMedian ? "median" : "average")} · ${count} ${t("records")}`,
     spread,
     nTotal != null && `n=${nTotal}`,
   ].filter(Boolean).join(" · ");
@@ -59,6 +60,7 @@ const housingRentFor = (items: CostItem[], area: string, key: string): number | 
 };
 
 export default function AreaBattle() {
+  const { t, label } = useLanguage();
   const { items: rawItems, sample, loading } = useCostData();
   const data = useMemo(() => latestCostSnapshots(rawItems), [rawItems]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -110,8 +112,8 @@ export default function AreaBattle() {
             }
             return group.itemKey === null || housingConfigKey(item.item) === group.itemKey;
           });
-        const firstStats = summaryFor(matchArea(area1));
-        const secondStats = summaryFor(matchArea(area2));
+        const firstStats = summaryFor(matchArea(area1), t);
+        const secondStats = summaryFor(matchArea(area2), t);
         return {
           key,
           title: group.title,
@@ -123,7 +125,7 @@ export default function AreaBattle() {
         };
       })
       .sort((a, b) => a.title.localeCompare(b.title) || a.unit.localeCompare(b.unit));
-  }, [area1, area2, data]);
+  }, [area1, area2, data, t]);
 
   const leaderboard = useMemo(() => {
     const items = areas.map((area) => ({
@@ -152,41 +154,41 @@ export default function AreaBattle() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12">
       <header>
-        <p className="text-sm font-medium text-primary">Neighborhood comparison{sample && " · Sample prices"}</p>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">Compare Bengaluru neighborhoods</h1>
+        <p className="text-sm font-medium text-primary">{t("neighborhoodComparison")}{sample && t("sampleSuffix")}</p>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">{t("compareBengaluruNeighborhoods")}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Housing is compared separately by configuration (1RK, 1BHK, 2BHK, 3BHK, 4BHK, PG) using latest snapshots only.
+          {t("compareHint")}
         </p>
       </header>
 
       {areas.length < 2 ? (
         <section className="rounded-xl border bg-card p-8 text-center">
           <MapPin className="mx-auto h-7 w-7 text-primary" />
-          <h2 className="mt-3 text-lg font-medium">More neighborhood data is needed</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Add cost records for at least two neighborhoods to compare them.</p>
+          <h2 className="mt-3 text-lg font-medium">{t("moreNeighborhoodDataIsNeeded")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t("needTwo")}</p>
         </section>
       ) : (
         <>
           <section className="grid items-end gap-4 rounded-xl border bg-card p-5 sm:grid-cols-[1fr_auto_1fr]">
             <div className="space-y-2">
-              <label className="text-sm text-muted-foreground" htmlFor="area-one">First neighborhood</label>
+              <label className="text-sm text-muted-foreground" htmlFor="area-one">{t("firstNeighborhood")}</label>
               <Select value={area1} onValueChange={(next) => setAreas(next, area2)}>
-                <SelectTrigger id="area-one" className="h-11 text-base"><SelectValue placeholder="Choose an area" /></SelectTrigger>
+                <SelectTrigger id="area-one" className="h-11 text-base"><SelectValue placeholder={t("chooseAnArea")} /></SelectTrigger>
                 <SelectContent>{areas.map((area) => <SelectItem key={area} value={area} disabled={area === area2}>{area}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <Button
               variant="outline"
-              aria-label="Swap neighborhoods"
+              aria-label={t("swapNeighborhoods")}
               onClick={() => setAreas(area2, area1)}
               className="h-11 w-11 rounded-md p-0"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </Button>
             <div className="space-y-2">
-              <label className="text-sm text-muted-foreground" htmlFor="area-two">Second neighborhood</label>
+              <label className="text-sm text-muted-foreground" htmlFor="area-two">{t("secondNeighborhood")}</label>
               <Select value={area2} onValueChange={(next) => setAreas(area1, next)}>
-                <SelectTrigger id="area-two" className="h-11 text-base"><SelectValue placeholder="Choose an area" /></SelectTrigger>
+                <SelectTrigger id="area-two" className="h-11 text-base"><SelectValue placeholder={t("chooseAnArea")} /></SelectTrigger>
                 <SelectContent>{areas.map((area) => <SelectItem key={area} value={area} disabled={area === area1}>{area}</SelectItem>)}</SelectContent>
               </Select>
             </div>
@@ -197,9 +199,9 @@ export default function AreaBattle() {
               <section className="grid gap-3 sm:grid-cols-2">
                 {[{ name: area1, count: firstCount }, { name: area2, count: secondCount }].map(({ name, count }) => (
                   <div key={name} className="rounded-xl border bg-card p-5">
-                    <p className="text-sm text-muted-foreground">Latest price records in</p>
+                    <p className="text-sm text-muted-foreground">{t("latestPriceRecordsIn")}</p>
                     <h2 className="mt-1 text-xl font-medium">{name}</h2>
-                    <p className="mt-3 text-sm tabular-nums">{count} {count === 1 ? "record" : "records"}</p>
+                    <p className="mt-3 text-sm tabular-nums">{count} {t("records")}</p>
                   </div>
                 ))}
               </section>
@@ -207,10 +209,10 @@ export default function AreaBattle() {
               <section className="overflow-hidden rounded-xl border bg-card">
                 <div className="flex flex-col gap-1 border-b p-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <h2 className="text-lg font-medium">Price comparison</h2>
-                    <p className="text-sm text-muted-foreground">Uses median where reported; housing rows are split by BHK</p>
+                    <h2 className="text-lg font-medium">{t("priceComparison")}</h2>
+                    <p className="text-sm text-muted-foreground">{t("compareMedian")}</p>
                   </div>
-                  <p className="text-sm text-muted-foreground">{comparableCount} comparable {comparableCount === 1 ? "group" : "groups"}</p>
+                  <p className="text-sm text-muted-foreground">{t("comparableGroups")} · {comparableCount}</p>
                 </div>
                 <div className="divide-y">
                   {rows.map((row) => {
@@ -218,8 +220,8 @@ export default function AreaBattle() {
                     return (
                       <article key={row.key} className="grid gap-4 p-5 lg:grid-cols-[minmax(160px,0.8fr)_1fr_1fr] lg:items-center">
                         <div>
-                          <h3 className="font-medium">{row.title}</h3>
-                          <p className="text-xs text-muted-foreground">per {row.unit || "unit"}</p>
+                          <h3 className="font-medium">{row.title.split(" · ").map(label).join(" · ")}</h3>
+                          <p className="text-xs text-muted-foreground">/ {label(row.unit || "unit")}</p>
                         </div>
                         {[
                           { area: area1, price: row.firstPrice, meta: row.firstMeta },
@@ -228,7 +230,7 @@ export default function AreaBattle() {
                           <div key={area} className="space-y-2">
                             <div className="flex items-baseline justify-between gap-3">
                               <span className="truncate text-xs text-muted-foreground">{area}</span>
-                              <span className="shrink-0 text-sm font-medium tabular-nums">{price === null ? "No data" : formatInr(price)}</span>
+                              <span className="shrink-0 text-sm font-medium tabular-nums">{price === null ? t("noData") : formatInr(price)}</span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-sm bg-muted">
                               <div className={area === area1 ? "h-full bg-primary" : "h-full bg-muted-foreground"} style={{ width: price === null ? "0%" : `${(price / max) * 100}%` }} />
@@ -240,7 +242,7 @@ export default function AreaBattle() {
                     );
                   })}
                   {rows.length === 0 && (
-                    <p className="p-8 text-center text-sm text-muted-foreground">No cost records are available for these neighborhoods yet.</p>
+                    <p className="p-8 text-center text-sm text-muted-foreground">{t("noData")}</p>
                   )}
                 </div>
               </section>
@@ -248,18 +250,18 @@ export default function AreaBattle() {
               <section className="overflow-hidden rounded-xl border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
                   <div>
-                    <h2 className="text-lg font-medium">All neighborhoods leaderboard</h2>
-                    <p className="text-sm text-muted-foreground">Latest monthly rent by configuration across {leaderboard.length} neighborhoods (median where reported)</p>
+                    <h2 className="text-lg font-medium">{t("allNeighborhoodsLeaderboard")}</h2>
+                    <p className="text-sm text-muted-foreground">{t("rankHint")} · {leaderboard.length}</p>
                   </div>
                   <Select value={leaderboardSort} onValueChange={(v) => setLeaderboardSort(v as LeaderboardSort)}>
-                    <SelectTrigger aria-label="Sort leaderboard" className="w-44"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t("sort")} className="w-44"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="rk1">Lowest 1RK</SelectItem>
-                      <SelectItem value="bhk1">Lowest 1BHK</SelectItem>
-                      <SelectItem value="bhk2">Lowest 2BHK</SelectItem>
-                      <SelectItem value="bhk3">Lowest 3BHK</SelectItem>
-                      <SelectItem value="bhk4">Lowest 4BHK</SelectItem>
-                      <SelectItem value="records">Most records</SelectItem>
+                      <SelectItem value="rk1">{t("lowest")} 1RK</SelectItem>
+                      <SelectItem value="bhk1">{t("lowest")} 1BHK</SelectItem>
+                      <SelectItem value="bhk2">{t("lowest")} 2BHK</SelectItem>
+                      <SelectItem value="bhk3">{t("lowest")} 3BHK</SelectItem>
+                      <SelectItem value="bhk4">{t("lowest")} 4BHK</SelectItem>
+                      <SelectItem value="records">{t("mostRecords")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -267,13 +269,13 @@ export default function AreaBattle() {
                   <table className="w-full text-left text-sm">
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                       <tr>
-                        <th className="px-4 py-3 font-medium">Neighborhood</th>
+                        <th className="px-4 py-3 font-medium">{t("neighborhood")}</th>
                         <th className="px-4 py-3 text-right font-medium">1RK</th>
                         <th className="px-4 py-3 text-right font-medium">1BHK</th>
                         <th className="px-4 py-3 text-right font-medium">2BHK</th>
                         <th className="px-4 py-3 text-right font-medium">3BHK</th>
                         <th className="px-4 py-3 text-right font-medium">4BHK</th>
-                        <th className="px-4 py-3 text-right font-medium">Records</th>
+                        <th className="px-4 py-3 text-right font-medium">{t("records")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -300,7 +302,7 @@ export default function AreaBattle() {
                   </table>
                 </div>
               </section>
-              <p className="text-xs text-muted-foreground">Each comparison row uses its own scale. “No data” means no price was recorded for that group.</p>
+              <p className="text-xs text-muted-foreground">{t("rowHint")}</p>
             </div>
           )}
         </>

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { PageSkeleton } from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,18 +12,19 @@ import { Button } from "@/components/ui/button";
 const chartText = "hsl(var(--muted-foreground))";
 const chartGrid = "hsl(var(--border))";
 
-const formatPeriodLabel = (period: string, granularity: "monthly" | "daily") => {
+const formatPeriodLabel = (lang: string, period: string, granularity: "monthly" | "daily") => {
   if (granularity === "daily") {
-    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(
+    return new Intl.DateTimeFormat(`${lang}-IN`, { day: "numeric", month: "short" }).format(
       new Date(`${period}T12:00:00`),
     );
   }
-  return new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" }).format(
+  return new Intl.DateTimeFormat(`${lang}-IN`, { month: "short", year: "numeric" }).format(
     new Date(`${period}-01T12:00:00`),
   );
 };
 
 export default function Analytics() {
+  const { t, label, lang } = useLanguage();
   const { items: data, sample, loading } = useCostData();
   const [selectedSeries, setSelectedSeries] = useState("");
   const [granularity, setGranularity] = useState<"monthly" | "daily">("monthly");
@@ -90,16 +92,16 @@ export default function Analytics() {
         hasObservedAt: group.hasObservedAt,
         metricLabel: group.hasMedian
           ? group.priceType === "asking"
-            ? "Median asking rent"
-            : "Median price"
-          : "Average price",
+            ? t("medianAskingRent")
+            : t("medianPrice")
+          : t("averagePrice"),
         source: group.source,
         label: `${group.item} · ${group.area} · ${group.unit}`,
         points: [...group.buckets.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([period, bucket]) => ({
             period,
-            label: formatPeriodLabel(period, granularity),
+            label: formatPeriodLabel(lang, period, granularity),
             value: Math.round(bucket.prices.reduce((sum, price) => sum + price, 0) / bucket.prices.length),
             p25: bucket.p25.length ? Math.round(Math.min(...bucket.p25)) : null,
             p75: bucket.p75.length ? Math.round(Math.max(...bucket.p75)) : null,
@@ -110,7 +112,7 @@ export default function Analytics() {
           })),
       }))
       .sort((a, b) => b.points.length - a.points.length || a.label.localeCompare(b.label));
-  }, [data, granularity]);
+  }, [data, granularity, t, lang]);
 
   const activeSeries = trendSeries.find((series) => series.key === selectedSeries) ?? trendSeries[0];
   const historyPointCount = activeSeries?.points.length ?? 0;
@@ -120,10 +122,10 @@ export default function Analytics() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-sm font-medium text-primary">Bengaluru cost guide{sample && " · Sample prices"}</p>
-        <h1 className="mt-2 text-3xl font-medium tracking-tight">Cost trends</h1>
+        <p className="text-sm font-medium text-primary">{t("guideLabel")}{sample && t("sampleSuffix")}</p>
+        <h1 className="mt-2 text-3xl font-medium tracking-tight">{t("costTrends")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Follow one item over time using observation dates (falling back to submission dates only for undated rows)
+          {t("trendHint")}
         </p>
       </header>
 
@@ -132,22 +134,22 @@ export default function Analytics() {
           <CardHeader>
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div>
-                <CardTitle className="text-lg font-medium">Price history</CardTitle>
+                <CardTitle className="text-lg font-medium">{t("priceHistory")}</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {historyPointCount} {granularity === "daily" ? (historyPointCount === 1 ? "day" : "days") : (historyPointCount === 1 ? "month" : "months")} recorded
+                  {t(granularity === "daily" ? "daily" : "monthly")} · {historyPointCount} {t("records")}
                   {activeSeries && ` · ${activeSeries.metricLabel}`}
-                  {activeSeries && !activeSeries.hasObservedAt && " · undated (by submission date)"}
+                  {activeSeries && !activeSeries.hasObservedAt && " · " + t("undated")}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex rounded-md border bg-muted/40 p-0.5" role="group" aria-label="Trend granularity">
+                <div className="flex rounded-md border bg-muted/40 p-0.5" role="group" aria-label={t("priceHistory")}>
                   <Button
                     type="button"
                     size="sm"
                     variant={granularity === "monthly" ? "secondary" : "ghost"}
                     onClick={() => setGranularity("monthly")}
                   >
-                    Monthly
+                    {t("monthly")}
                   </Button>
                   <Button
                     type="button"
@@ -155,17 +157,17 @@ export default function Analytics() {
                     variant={granularity === "daily" ? "secondary" : "ghost"}
                     onClick={() => setGranularity("daily")}
                   >
-                    Daily
+                    {t("daily")}
                   </Button>
                 </div>
                 {trendSeries.length > 0 && (
                   <Select value={activeSeries?.key} onValueChange={setSelectedSeries}>
-                    <SelectTrigger aria-label="Price history item" className="w-full sm:w-[260px]">
-                      <SelectValue placeholder="Choose a price item" />
+                    <SelectTrigger aria-label={t("chooseAPriceItem")} className="w-full sm:w-[260px]">
+                      <SelectValue placeholder={t("chooseAPriceItem")} />
                     </SelectTrigger>
                     <SelectContent className="max-w-[calc(100vw-32px)]">
                       {trendSeries.map((series) => (
-                        <SelectItem key={series.key} value={series.key}>{series.label}</SelectItem>
+                        <SelectItem key={series.key} value={series.key}>{series.label.split(" · ").map(label).join(" · ")}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -197,7 +199,7 @@ export default function Analytics() {
                           if (payload?.p25 != null && payload?.p75 != null && payload.p25 !== payload.p75) {
                             parts.push(`IQR ${formatInr(payload.p25)}–${formatInr(payload.p75)}`);
                           } else if (payload?.min != null && payload?.max != null && payload.min !== payload.max) {
-                            parts.push(`range ${formatInr(payload.min)}–${formatInr(payload.max)}`);
+                            parts.push(`${t("range")} ${formatInr(payload.min)}–${formatInr(payload.max)}`);
                           }
                           if (payload?.sampleSize != null) {
                             parts.push(`n=${payload.sampleSize}`);
@@ -210,17 +212,17 @@ export default function Analytics() {
                   </ResponsiveContainer>
                 </div>
                 {activeSeries.source && (
-                  <p className="text-xs text-muted-foreground">Source: {activeSeries.source}</p>
+                  <p className="text-xs text-muted-foreground">{t("source")} {activeSeries.source}</p>
                 )}
               </div>
             ) : activeSeries ? (
               <div className="space-y-3 border-t pt-5">
                 <p className="text-sm text-muted-foreground">
-                  {activeSeries.points[0].label} · {activeSeries.points[0].records} {activeSeries.points[0].records === 1 ? "record" : "records"}
+                  {activeSeries.points[0].label} · {activeSeries.points[0].records} {t("records")}
                   {activeSeries.points[0].sampleSize != null && ` · n=${activeSeries.points[0].sampleSize}`}
                 </p>
                 <p className="text-3xl font-medium tabular-nums">
-                  {formatInr(activeSeries.points[0].value)} <span className="text-sm font-normal text-muted-foreground">/ {activeSeries.unit}</span>
+                  {formatInr(activeSeries.points[0].value)} <span className="text-sm font-normal text-muted-foreground">/ {label(activeSeries.unit)}</span>
                 </p>
                 {activeSeries.points[0].p25 != null && activeSeries.points[0].p75 != null && activeSeries.points[0].p25 !== activeSeries.points[0].p75 ? (
                   <p className="text-sm text-muted-foreground">
@@ -228,14 +230,14 @@ export default function Analytics() {
                   </p>
                 ) : activeSeries.points[0].min != null && activeSeries.points[0].max != null && activeSeries.points[0].min !== activeSeries.points[0].max ? (
                   <p className="text-sm text-muted-foreground">
-                    Range (min–max): {formatInr(activeSeries.points[0].min)}–{formatInr(activeSeries.points[0].max)}
+                    {t("range")} · {formatInr(activeSeries.points[0].min)}–{formatInr(activeSeries.points[0].max)}
                   </p>
                 ) : null}
                 <p className="text-sm text-muted-foreground">
-                  A trend needs prices from at least two {granularity === "daily" ? "days" : "months"}
+                  {t("trendNeed")}
                 </p>
               </div>
-            ) : <p className="text-sm text-muted-foreground">No dated prices yet</p>}
+            ) : <p className="text-sm text-muted-foreground">{t("noDatedPricesYet")}</p>}
           </CardContent>
         </Card>
         <CostDistributionChart items={data} />

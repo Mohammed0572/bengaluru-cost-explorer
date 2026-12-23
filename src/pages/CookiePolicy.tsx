@@ -1,30 +1,32 @@
+import { useLanguage } from "@/lib/i18n-context";
 export default function CookiePolicy() {
+  const { t } = useLanguage();
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-4">
       <div>
-        <h1 className="text-3xl font-medium tracking-tight mb-2">Cookie Policy</h1>
-        <p className="text-muted-foreground">Last updated: May 2026</p>
+        <h1 className="text-3xl font-medium tracking-tight mb-2">{t("cookieTitle")}</h1>
+        <p className="text-muted-foreground">{t("policyDate")}</p>
       </div>
       
       <div className="space-y-6 text-sm text-foreground/80 leading-relaxed">
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">1. What Are Cookies</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("whatCookies")}</h2>
           <p>
-            Cookies are small text files that are stored on your computer or mobile device when you visit a website. They are widely used to make websites work more efficiently and provide a better user experience.
+            {t("whatCookiesInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">2. How We Use Cookies</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("useCookies")}</h2>
           <p>
-            Cost of Living in Bengaluru uses essential cookies strictly for technical purposes. For example, we use them to keep you logged in to your account and to remember your UI preferences (like Dark Mode settings). We do not use third-party advertising or invasive tracking cookies.
+            {t("useCookiesInfo")}
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold text-foreground">3. Managing Cookies</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t("manageCookies")}</h2>
           <p>
-            You can set your browser to refuse all or some browser cookies, or to alert you when websites set or access cookies. If you disable or refuse cookies, please note that some parts of this website may become inaccessible or not function properly.
+            {t("manageCookiesInfo")}
           </p>
         </section>
       </div>

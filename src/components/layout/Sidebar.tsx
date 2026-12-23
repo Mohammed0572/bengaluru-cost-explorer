@@ -14,7 +14,7 @@ export const Sidebar = ({ className, onNavigate }: { className?: string; onNavig
         <Building2 className="size-5 text-primary" />
         <span className="text-base font-semibold">{t("brand")}</span>
       </div>
-      <nav className="space-y-1 p-3" aria-label="Mobile navigation">
+      <nav className="space-y-1 p-3" aria-label={t("navigation")}>
         {NAV_ITEMS.map((item) => {
           const isActive = location.pathname === item.path;
           const Icon = item.icon;
@@ -25,7 +25,7 @@ export const Sidebar = ({ className, onNavigate }: { className?: string; onNavig
               aria-current={isActive ? "page" : undefined}
               onClick={onNavigate}
               className={cn(
-                "flex h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium transition-colors",
+                "flex min-h-10 items-center gap-2.5 rounded-md px-3 text-sm font-medium transition-colors",
                 isActive
                   ? "border border-border bg-muted text-primary"
                   : "border border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",

@@ -69,11 +69,11 @@ export function latestCostSnapshots(items: CostItem[]): CostItem[] {
   );
 }
 
-export function filterPrices(items: CostItem[], area: string, search: string) {
+export function filterPrices(items: CostItem[], area: string, search: string, label?: (text: string) => string) {
   const query = searchKey(search);
   return items.filter(item =>
     (area === "All Areas" || item.area === area) &&
-    [item.item, item.category].some(text => searchKey(text).includes(query))
+    [item.item, item.category].some(text => searchKey(text).includes(query) || (label && searchKey(label(text)).includes(query)))
   );
 }
 

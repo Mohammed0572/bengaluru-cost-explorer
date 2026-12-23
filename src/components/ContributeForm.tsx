@@ -1,3 +1,4 @@
+import { useLanguage } from "@/lib/i18n-context";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export const ContributeForm = ({
   onDataAdded: () => void;
   defaultArea?: string;
 }) => {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -51,8 +53,8 @@ export const ContributeForm = ({
     e.preventDefault();
     if (!formData.category || !formData.item.trim() || !formData.price || !formData.unit.trim()) {
       toast({
-        title: "Missing fields",
-        description: "Please fill in all required fields.",
+        title: t("missingFields"),
+        description: t("required"),
         variant: "destructive",
       });
       return;
@@ -60,7 +62,7 @@ export const ContributeForm = ({
 
     if (!isSupabaseConfigured) {
       toast({
-        title: "Supabase is not configured",
+        title: t("unconfigured"),
         description: "Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable submissions.",
         variant: "destructive",
       });
@@ -101,8 +103,8 @@ export const ContributeForm = ({
       if (error) throw error;
 
       toast({
-        title: "Price added",
-        description: "Your contribution has been saved",
+        title: t("priceAdded"),
+        description: t("yourContributionHasBeenSaved"),
       });
       setFormData({
         category: "",
@@ -116,7 +118,7 @@ export const ContributeForm = ({
       console.error(error);
       const message = error instanceof Error ? error.message : "Failed to submit data.";
       toast({
-        title: "Error",
+        title: t("error"),
         description: message,
         variant: "destructive",
       });
@@ -129,28 +131,28 @@ export const ContributeForm = ({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="cost-category">Category</Label>
+          <Label htmlFor="cost-category">{t("category")}</Label>
           <Select
             value={formData.category}
             onValueChange={(v) =>
               setFormData({ ...formData, category: v })
             }>
             <SelectTrigger id="cost-category">
-              <SelectValue placeholder="Select" />
+              <SelectValue placeholder={t("select")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Housing">Housing</SelectItem>
-              <SelectItem value="Food">Food</SelectItem>
-              <SelectItem value="Transportation">Transportation</SelectItem>
-              <SelectItem value="Utilities">Utilities</SelectItem>
-              <SelectItem value="Entertainment">Entertainment</SelectItem>
-              <SelectItem value="Fitness & Lifestyle">Fitness &amp; Lifestyle</SelectItem>
-              <SelectItem value="Healthcare">Healthcare</SelectItem>
+              <SelectItem value="Housing">{t("catHousing")}</SelectItem>
+              <SelectItem value="Food">{t("catFood")}</SelectItem>
+              <SelectItem value="Transportation">{t("catTransportation")}</SelectItem>
+              <SelectItem value="Utilities">{t("catUtilities")}</SelectItem>
+              <SelectItem value="Entertainment">{t("entertainment")}</SelectItem>
+              <SelectItem value="Fitness & Lifestyle">{t("catFitness")}</SelectItem>
+              <SelectItem value="Healthcare">{t("catHealthcare")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="cost-neighborhood">Neighborhood</Label>
+          <Label htmlFor="cost-neighborhood">{t("neighborhood")}</Label>
           <Input
             id="cost-neighborhood"
             list="bengaluru-neighborhood-options"
@@ -168,9 +170,9 @@ export const ContributeForm = ({
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-2">
-        <Label htmlFor="cost-item">Item name</Label>
+        <Label htmlFor="cost-item">{t("itemName")}</Label>
         <Input id="cost-item" required
-          placeholder="Filter coffee"
+          placeholder={t("filterCoffee")}
           value={formData.item}
           onChange={(e) =>
             setFormData({ ...formData, item: e.target.value })
@@ -179,7 +181,7 @@ export const ContributeForm = ({
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="cost-price">Price (₹)</Label>
+          <Label htmlFor="cost-price">{t("priceRupees")}</Label>
           <Input id="cost-price" required
             type="number"
             placeholder="0"
@@ -191,9 +193,9 @@ export const ContributeForm = ({
           />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="cost-unit">Unit</Label>
+          <Label htmlFor="cost-unit">{t("unit")}</Label>
           <Input id="cost-unit" required
-            placeholder="Cup or month"
+            placeholder={t("cupOrMonth")}
             value={formData.unit}
             onChange={(e) =>
               setFormData({ ...formData, unit: e.target.value })
@@ -203,7 +205,7 @@ export const ContributeForm = ({
       </div>
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-        Submit price
+        {t("submitPrice")}
       </Button>
     </form>
   );
