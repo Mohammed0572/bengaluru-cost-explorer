@@ -51,7 +51,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.1",
-    "lovable-tagger": "^1.3.7",
+    "lovable-tagger": "^1.3.10",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^6.0.3",
